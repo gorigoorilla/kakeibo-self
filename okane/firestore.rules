@@ -1,0 +1,14 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 夫婦2人のGoogleアカウントだけ読み書きできる
+    match /households/main {
+      allow read, write: if request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email.lower() in [
+             'your-address@gmail.com',
+             'wife-address@gmail.com'
+           ];
+    }
+  }
+}

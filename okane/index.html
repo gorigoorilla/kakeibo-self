@@ -170,7 +170,7 @@ const demo = !FIREBASE_CONFIG || !FIREBASE_CONFIG.apiKey;
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 let D = null, user = null, phase = 'loading', denied = false, pending = false, fb = null;
-let sel = null, cur = NOW, trendTab = 'flow';
+let sel = null, cur = NOW, trendTab = 'flow', loginHelp = false;
 
 function toast(t) { const e = $('toast'); e.textContent = t; e.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => e.hidden = true, 2600); }
 
@@ -209,7 +209,7 @@ function editable(a) { // この月の内訳を書き換えられる状態にす
 /* ---------- 画面 ---------- */
 function render() {
   if (phase === 'loading') { app.innerHTML = `<div class="center"><img src="icon-192.png" alt=""><div style="color:var(--mute)">読み込み中…</div></div>`; return; }
-  if (!user && !demo) { app.innerHTML = `<div class="center"><img src="icon-192.png" alt=""><h1 style="margin:0;font-size:26px;font-weight:600">家のお金</h1><p style="color:var(--mute);margin:0">夫婦で見るお金の振り分け</p><button class="btn" data-act="login">Googleでログイン</button></div>`; return; }
+  if (!user && !demo) { app.innerHTML = `<div class="center"><img src="icon-192.png" alt=""><h1 style="margin:0;font-size:26px;font-weight:600">家のお金</h1><p style="color:var(--mute);margin:0">夫婦で見るお金の振り分け</p><button class="btn" data-act="login">Googleでログイン</button>${loginHelp ? `<p style="color:var(--warn);font-size:14px;margin:0">この画面ではログインできへんみたい。<br>アドレスをコピーして <b>Safari</b> で開いてな。</p>` : ''}<p style="color:var(--mute);font-size:12px;margin:8px 0 0">iPhoneはSafariで開いてログイン → 共有ボタン →「ホーム画面に追加」</p></div>`; return; }
   if (denied) { app.innerHTML = `<div class="center"><img src="icon-192.png" alt=""><p>${esc(user.email)} では使えへんみたい。<br>登録したアカウントでログインしてな。</p><button class="btn ghost" data-act="logout">ログアウト</button></div>`; return; }
 
   if (!sel || (sel !== 'sav' && !D.accounts.some(a => a.id === sel))) sel = D.accounts[0] ? D.accounts[0].id : 'sav';
@@ -424,12 +424,13 @@ async function commit() {
   } catch (err) { toast('保存できへんかった:' + (err.code || err.message)); }
 }
 async function login() {
-  const { GoogleAuthProvider, signInWithPopup, signInWithRedirect } = fb.au;
-  const p = new GoogleAuthProvider();
+  const { GoogleAuthProvider, signInWithPopup } = fb.au;
+  const p = new GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' });
   try { await signInWithPopup(fb.auth, p); }
   catch (e) {
-    if (['auth/popup-blocked', 'auth/operation-not-supported-in-this-environment', 'auth/cancelled-popup-request'].includes(e.code)) await signInWithRedirect(fb.auth, p);
-    else if (e.code !== 'auth/popup-closed-by-user') toast('ログインできへんかった:' + e.code);
+    if (e.code === 'auth/popup-closed-by-user' || e.code === 'auth/cancelled-popup-request') return;
+    if (['auth/popup-blocked', 'auth/operation-not-supported-in-this-environment', 'auth/web-storage-unsupported'].includes(e.code)) { loginHelp = true; render(); return; }
+    toast('ログインできへんかった:' + e.code);
   }
 }
 async function logout() { if (fb) await fb.au.signOut(fb.auth); }
@@ -442,7 +443,6 @@ async function start() {
   const fapp = initializeApp(FIREBASE_CONFIG);
   const auth = au.getAuth(fapp), db = fs.getFirestore(fapp);
   fb = { auth, db, au, fs, ref: fs.doc(db, 'households', 'main') };
-  au.getRedirectResult(auth).catch(e => toast('ログインできへんかった:' + e.code));
   au.onAuthStateChanged(auth, u => {
     user = u; denied = false; if (unsub) { unsub(); unsub = null; }
     if (!u) { phase = 'ready'; D = null; render(); return; }

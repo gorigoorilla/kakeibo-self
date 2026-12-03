@@ -29,7 +29,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
 .sum .l{font-size:13px;color:var(--mute)}
 .sum .v{font-size:clamp(38px,12vw,46px);font-weight:600;letter-spacing:-.03em;line-height:1.15}
 .sum .v small{font-size:.5em;color:var(--mute);font-weight:500;margin-right:3px}
-.flow{display:block;width:100%;height:100px;margin-top:12px}
+
 .note{font-size:13px;color:var(--warn);padding:6px 6px 0}
 .stack{position:relative;margin:24px 0 0;transition:height .35s}
 .cd{position:absolute;left:0;right:0;height:194px;border-radius:18px;padding:15px 18px;overflow:hidden;color:#fff;
@@ -112,11 +112,72 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
 .trend svg{display:block;width:100%;height:210px}
 .lgd{display:flex;gap:14px;font-size:12px;color:var(--mute);padding:6px 4px 0}
 .lgd i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px}
+
+.hd .mn{display:flex;align-items:center;gap:2px;font-size:15px;font-weight:600;color:#d4d4d8}
+.hd .mn button{width:36px;height:40px;color:#71717a;font-size:20px;text-align:center}
+.hd .mn .ic{margin-left:6px;width:40px;font-size:18px}
+.hero{margin:18px 4px 22px}
+.hero .l{font-size:13px;color:var(--acc);display:flex;align-items:center;gap:8px}
+.hero .v{font-size:clamp(38px,12vw,46px);font-weight:600;letter-spacing:-.03em;color:var(--acc);line-height:1.15}
+.hero .v.ng{color:var(--warn)}
+.hero .s{font-size:13px;color:var(--mute)}
+.top{width:100%;background:#f4f4f5;color:#09090b;border-radius:14px;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;font-weight:600}
+.top small{font-weight:500;color:#52525b;font-size:12px;display:block}
+.top b{font-size:20px}
+.flow{display:block;margin:0 0 0 18px;padding-left:18px;border-left:2px solid #27272a}
+.acc{position:relative;background:#141417;border:1px solid #232327;border-radius:16px;padding:6px 14px 12px;margin-top:14px}
+.acc::before{content:"";position:absolute;left:-20px;top:28px;width:18px;border-top:2px solid #27272a}
+.acc .ah{width:100%;display:flex;justify-content:space-between;align-items:center;min-height:44px}
+.acc .ah .n{display:flex;align-items:center;gap:8px;font-weight:600}
+.acc .ah .n i{width:10px;height:10px;border-radius:3px;flex:none}
+.acc .ah .n small{color:var(--mute);font-weight:400;font-size:12px}
+.acc .ah b{font-size:17px}
+.acc .it{display:flex;justify-content:space-between;gap:10px;font-size:14px;color:#a1a1aa;padding:3px 0 3px 18px}
+.acc .rest{display:flex;justify-content:space-between;gap:10px;font-size:14px;color:var(--acc);font-weight:600;padding:8px 0 0 18px;margin-top:6px;border-top:1px dashed #27272a}
+.acc .rest.solo{border:0;margin:0;padding-top:2px}.acc .rest.ng{color:var(--warn)}
+.addacc{display:block;width:100%;min-height:46px;margin-top:10px;color:var(--mute);font-size:14px}
+.down{display:flex;align-items:center;gap:8px;color:var(--acc);font-size:13px;margin:14px 0 10px 8px}
+.down i{font-style:normal;font-size:18px}
+.sav{background:linear-gradient(135deg,#0c4a6e,#082f49);border-radius:16px;padding:8px 16px 10px}
+.sav .h{width:100%;display:flex;justify-content:space-between;align-items:baseline;min-height:44px;padding-top:6px}
+.sav .h span{font-size:13px;color:#bae6fd}.sav .h b{font-size:24px}
+.sav .bar{display:flex;height:8px;border-radius:4px;overflow:hidden;background:rgba(255,255,255,.12);margin:4px 0 6px}
+.sav .r{width:100%;display:flex;justify-content:space-between;align-items:center;font-size:14px;color:#e0f2fe;min-height:38px}
+.sav .r span:first-child{display:flex;align-items:center;gap:8px}
+.sav .r i{width:8px;height:8px;border-radius:50%;flex:none}
+.sav .r small{color:#7dd3fc;font-size:12px}
+.sav .r.dim{opacity:.75}.sav .r.ng{color:#fdba74;opacity:1}
+.sav .r.add{color:#7dd3fc;opacity:.8;font-size:13px}
+.wrap{padding-bottom:calc(env(safe-area-inset-bottom) + 110px)}
+.fab{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 18px);width:min(448px,calc(100% - 32px));height:56px;border-radius:16px;background:#f4f4f5;color:#09090b;font-weight:600;font-size:16px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.6);z-index:10}
+.inp{position:fixed;inset:0;z-index:15;background:var(--bg);overflow-y:auto;-webkit-overflow-scrolling:touch}
+.inp[hidden]{display:none}
+.ibar{position:sticky;top:0;z-index:2;background:var(--bg);display:flex;justify-content:space-between;align-items:center;padding:calc(env(safe-area-inset-top) + 10px) 16px 10px;max-width:480px;margin:0 auto}
+.ibar button{min-height:44px;color:var(--sub);min-width:64px}.ibar b{font-size:17px}.ibar span{min-width:64px}
+.iw{max-width:480px;margin:0 auto;padding:0 16px calc(env(safe-area-inset-bottom) + 110px)}
+.inote{font-size:13px;color:var(--mute);margin:0 4px 14px}
+.iacc{background:#141417;border:1px solid #232327;border-radius:16px;padding:12px 12px 10px;margin-bottom:14px}
+.iah{display:flex;justify-content:space-between;align-items:center;padding:2px 4px 10px;font-weight:600}
+.iah span{display:flex;align-items:center;gap:8px}.iah i{width:10px;height:10px;border-radius:3px}
+.iah small{font-size:12px;color:var(--mute);font-weight:400}
+.ir{display:grid;grid-template-columns:1fr 118px 36px;gap:6px;margin-bottom:8px;align-items:center}
+.ir .f{font:inherit;font-size:16px;height:46px;border-radius:10px;border:1px solid #2a2a2f;background:#0c0c0e;color:var(--ink);padding:0 12px;width:100%}
+.ir .f.num{text-align:right;font-variant-numeric:tabular-nums}
+.ir .f:focus{border-color:var(--acc);outline:0;box-shadow:0 0 0 2px rgba(125,211,252,.25)}
+.ir .x{height:44px;color:#52525b;text-align:center}
+.iadd{min-height:40px;color:var(--mute);font-size:14px;padding:0 4px}
+.irest{display:flex;justify-content:space-between;color:var(--acc);font-weight:600;font-size:15px;padding:10px 4px 2px;border-top:1px dashed #27272a;margin-top:4px}
+.irest.ng{color:var(--warn)}
+.itotal{display:flex;justify-content:space-between;align-items:baseline;padding:8px 6px;color:var(--acc)}
+.itotal span{font-size:14px}.itotal b{font-size:24px}
+.isave{position:fixed;left:0;right:0;bottom:0;padding:12px 16px calc(env(safe-area-inset-bottom) + 14px);background:linear-gradient(transparent,var(--bg) 30%)}
+.isave button{display:block;width:min(448px,100%);margin:0 auto;height:56px;border-radius:16px;background:#f4f4f5;color:#09090b;font-weight:600;font-size:16px;text-align:center}
 </style>
 </head>
 <body>
 <div id="app"></div>
 <div id="sheet" class="sheet" hidden><div class="bg" data-close></div><form id="sheetForm" autocomplete="off"><h3 id="shT"></h3><div id="shF"></div><div class="acts" id="shA"></div></form></div>
+<div id="inp" class="inp" hidden></div>
 <div id="toast" class="toast" hidden></div>
 <script type="module">
 import { FIREBASE_CONFIG, ALLOWED_EMAILS } from './firebase-config.js';
@@ -170,7 +231,7 @@ const demo = !FIREBASE_CONFIG || !FIREBASE_CONFIG.apiKey;
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 let D = null, user = null, phase = 'loading', denied = false, pending = false, fb = null;
-let sel = null, cur = NOW, trendTab = 'flow', loginHelp = false;
+let cur = NOW, trendTab = 'flow', loginHelp = false;
 
 function toast(t) { const e = $('toast'); e.textContent = t; e.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => e.hidden = true, 2600); }
 
@@ -211,73 +272,83 @@ function render() {
   if (phase === 'loading') { app.innerHTML = `<div class="center"><img src="icon-192.png" alt=""><div style="color:var(--mute)">読み込み中…</div></div>`; return; }
   if (!user && !demo) { app.innerHTML = `<div class="center"><img src="icon-192.png" alt=""><h1 style="margin:0;font-size:26px;font-weight:600">家のお金</h1><p style="color:var(--mute);margin:0">夫婦で見るお金の振り分け</p><button class="btn" data-act="login">Googleでログイン</button>${loginHelp ? `<p style="color:var(--warn);font-size:14px;margin:0">この画面ではログインできへんみたい。<br>アドレスをコピーして <b>Safari</b> で開いてな。</p>` : ''}<p style="color:var(--mute);font-size:12px;margin:8px 0 0">iPhoneはSafariで開いてログイン → 共有ボタン →「ホーム画面に追加」</p></div>`; return; }
   if (denied) { app.innerHTML = `<div class="center"><img src="icon-192.png" alt=""><p>${esc(user.email)} では使えへんみたい。<br>登録したアカウントでログインしてな。</p><button class="btn ghost" data-act="logout">ログアウト</button></div>`; return; }
-
-  if (!sel || (sel !== 'sav' && !D.accounts.some(a => a.id === sel))) sel = D.accounts[0] ? D.accounts[0].id : 'sav';
-  const lo = loose();
-  let h = `<div class="wrap"><div class="hd"><b>家のお金</b><button class="ic" data-act="menu" aria-label="メニュー">⋯</button></div>`;
+  const inc = +D.income || 0, sp = spentAt(cur), sv = toSavAt(cur), lo = loose();
+  const inheritedAll = D.accounts.length && !D.accounts.some(a => ownItems(cur, a));
+  let h = `<div class="wrap"><div class="hd"><b>家のお金</b><div class="mn"><button data-act="prev" aria-label="前の月">‹</button><span>${fm(cur)}</span><button data-act="next" aria-label="次の月">›</button><button class="ic" data-act="menu" aria-label="メニュー">⋯</button></div></div>`;
   if (demo) h += `<div class="demo">お試しモード(Firebase未設定)。書き換えても保存はされへんで。</div>`;
-  h += `<div class="mnav"><button data-act="prev" aria-label="前の月">‹</button><b>${fm(cur)}${cur === NOW ? '<span class="tag">今月</span>' : cur > NOW ? '<span class="tag plan">予定</span>' : ''}</b><button data-act="next" aria-label="次の月">›</button></div>`;
-  h += `<button class="sum" data-ed="income"><div class="l">毎月の家のお金</div><div class="v num"><small>¥</small>${Math.round(D.income || 0).toLocaleString('ja-JP')}</div></button>
-    <svg class="flow" id="flow" role="img" aria-label="使うお金と貯蓄へ回るお金"></svg>`;
-  if (lo > 0) h += `<div class="note">どの口座にも入れてない ${yen(lo)} も貯蓄へ回る計算やで</div>`;
-  if (lo < 0) h += `<div class="note">口座に入れる額の合計が ${yen(-lo)} 多いで</div>`;
-  h += `<div class="stack" id="stack">${cardsHTML()}</div><div class="panel" id="panel"></div>
-    <button class="more" data-add="acct">＋ 口座を追加</button>
-    <div class="sec"><span>使いみち別</span><small>${fm(cur)}・先月との差</small></div><div class="cats">${catsHTML()}</div>
-    <div class="sec"><span>推移</span><small>${fm(addM(cur, -5))}〜${fm(cur)}</small></div>
+  h += `<div class="hero"><div class="l">${cur === NOW ? '今月' : fm(cur)} 貯蓄に回せる${cur > NOW ? '<span class="tag plan">予定</span>' : ''}</div><div class="v num ${sv < 0 ? 'ng' : ''}">${yen(sv)}</div>
+    <div class="s">${man(inc)}のうち 使うのは ${man(sp)}${inheritedAll ? ' ・ 先月と同じ内訳で計算中' : ''}</div></div>`;
+  h += `<button class="top" data-ed="income"><span><small>毎月の家のお金</small>入ってくる</span><b class="num">${yen(inc)}</b></button><div class="flow">`;
+  D.accounts.forEach((a, i) => {
+    const L = itemsAt(cur, a), r = restOf(a), col = SKINS[i % SKINS.length][3];
+    h += `<div class="acc"><button class="ah" data-acct="${esc(a.id)}"><span class="n"><i style="background:${col}"></i>${esc(a.name)}${a.role ? `<small>${esc(a.role)}</small>` : ''}</span><b class="num">${yen(a.alloc || 0)}</b></button>
+      ${L.map(x => `<div class="it"><span>${esc(x.n)}</span><span class="num">${yen(+x.v || 0)}</span></div>`).join('')}
+      <div class="rest ${r < 0 ? 'ng' : ''} ${L.length ? '' : 'solo'}"><span>${r < 0 ? '足りてへん' : L.length ? '残り → 貯蓄へ' : 'ぜんぶ → 貯蓄へ'}</span><span class="num">${yen(r)}</span></div></div>`;
+  });
+  if (lo) h += `<div class="acc"><div class="rest solo ${lo < 0 ? 'ng' : ''}"><span>${lo < 0 ? '口座に入れる額が多すぎ' : 'どの口座にも入れてない → 貯蓄へ'}</span><span class="num">${yen(lo)}</span></div></div>`;
+  h += `<button class="addacc" data-add="acct">＋ 口座を追加</button></div>`;
+  const tot = savAt(cur), B = D.savings.buckets, ud = undecided(), base = Math.max(tot ?? 0, sum(B, b => b.v)) || 1;
+  h += `<div class="down"><i>↓</i>残りを集めて 貯蓄へ ${yen(sv)}</div>
+    <div class="sav"><button class="h" data-ed="savtotal"><span>貯蓄ぜんぶ(${+cur.slice(5)}月末)</span><b class="num">${tot == null ? '記録前' : yen(tot)}</b></button>
+    <div class="bar">${B.map((b, j) => `<span style="width:${(+b.v || 0) / base * 100}%;background:${BUCKET_COL[j % BUCKET_COL.length]}"></span>`).join('')}</div>
+    ${B.map((b, j) => `<button class="r" data-ed="bucket" data-b="${esc(b.id)}"><span><i style="background:${BUCKET_COL[j % BUCKET_COL.length]}"></i>${esc(b.n)}${b.bank ? `<small>${esc(b.bank)}</small>` : ''}</span><span class="num">${yen(+b.v || 0)}</span></button>`).join('')}
+    <div class="r dim ${ud < 0 ? 'ng' : ''}"><span>${ud < 0 ? '振り分けすぎ' : 'まだ決めてない'}</span><span class="num">${yen(ud)}</span></div>
+    <button class="r add" data-add="bucket">＋ 振り分け先を追加</button></div>`;
+  h += `<div class="sec"><span>月別の推移</span><small>${fm(addM(cur, -5))}〜${fm(cur)}</small></div>
     <div class="trend"><div class="tabs"><button data-tab="flow" aria-pressed="${trendTab === 'flow'}">使う・貯蓄へ</button><button data-tab="sav" aria-pressed="${trendTab === 'sav'}">貯蓄ぜんぶ</button></div><svg id="trend" role="img" aria-label="月ごとの推移"></svg><div class="lgd" id="lgd"></div></div>
-    <p class="hint">後ろのカードをタップで入れ替え、手前のカードをタップで編集</p>`;
+    <div class="sec"><span>使いみち別</span><small>${fm(cur)}・先月との差</small></div><div class="cats">${catsHTML()}</div>
+    <p class="hint">口座の名前をタップで口座の設定、数字をタップで金額を直せるで</p>`;
   const up = D.updatedAt && D.updatedAt.toDate ? D.updatedAt.toDate() : null;
   if (up) h += `<p class="hint">最終更新 ${up.getMonth() + 1}/${up.getDate()} ${String(up.getHours()).padStart(2, '0')}:${String(up.getMinutes()).padStart(2, '0')}${D.updatedBy ? ' ・ ' + esc(D.updatedBy) : ''}</p>`;
-  app.innerHTML = h + `</div>`;
-  layout(); panel(); drawFlow(); drawTrend();
+  h += `</div><button class="fab" data-act="input">✎ ${+cur.slice(5)}月の内訳を入力する</button>`;
+  app.innerHTML = h;
+  drawTrend();
 }
-function cardHTML(id, name, role, amount, foot, tag) {
-  const s = skinOf(id);
-  return `<div class="cd" role="button" tabindex="0" data-card="${esc(id)}" style="background:linear-gradient(135deg,${s[0]},${s[1]});color:${s[2]}">
-    <div class="h"><span class="nm"><span>${esc(name)}</span>${role ? `<span class="rl">${esc(role)}</span>` : ''}</span><span class="pk num">${yen(amount)}</span><span class="tp">${esc(tag)}</span></div>
-    <div class="mid"><div class="chip"></div><div class="nfc">)))</div></div>
-    <div class="amt num">${yen(amount)}</div>
-    <div class="ft"><span>${esc(foot)}</span><span class="num">•••• ${String(Math.round(Math.abs(amount) / 1000) % 10000).padStart(4, '0')}</span></div></div>`;
+
+/* ---------- 入力画面(全部の口座をまとめて打つ) ---------- */
+let draft = null;
+const inp = () => $('inp');
+const fmtN = v => v ? (+v).toLocaleString('ja-JP') : '';
+function openInput() { draft = D.accounts.map(a => clone(itemsAt(cur, a))); renderInput(); inp().hidden = false; document.body.style.overflow = 'hidden'; inp().scrollTop = 0; }
+function closeInput() { inp().hidden = true; draft = null; document.body.style.overflow = ''; if (pending) { pending = false; render(); } }
+function restText(ai) { const r = (+D.accounts[ai].alloc || 0) - sum(draft[ai], x => x.v); return { r, t: r < 0 ? '足りてへん' : draft[ai].length ? '残り → 貯蓄へ' : 'ぜんぶ → 貯蓄へ' }; }
+function renderInput() {
+  inp().innerHTML = `<div class="ibar"><button data-i="close">やめる</button><b>${fm(cur)}の内訳</b><span></span></div><div class="iw">
+    <p class="inote">金額のとこをタップして打ってな。${D.accounts.some(a => !ownItems(cur, a)) ? '前の月と同じ数字が最初から入ってるで。' : ''}</p>
+    ${D.accounts.map((a, ai) => { const rt = restText(ai); return `<div class="iacc"><div class="iah"><span><i style="background:${SKINS[ai % SKINS.length][3]}"></i>${esc(a.name)}</span><small>入れる額 ${yen(a.alloc || 0)}</small></div>
+      ${draft[ai].map((x, j) => `<div class="ir"><input class="f" aria-label="項目" placeholder="項目" data-ai="${ai}" data-j="${j}" data-k="n" value="${esc(x.n)}"><input class="f num" aria-label="金額" placeholder="0" inputmode="numeric" data-ai="${ai}" data-j="${j}" data-k="v" value="${fmtN(x.v)}"><button class="x" data-i="del" data-ai="${ai}" data-j="${j}" aria-label="消す">✕</button></div>`).join('')}
+      <button class="iadd" data-i="add" data-ai="${ai}">＋ 項目を追加</button>
+      <div class="irest ${rt.r < 0 ? 'ng' : ''}" id="rest${ai}"><span>${rt.t}</span><span class="num">${yen(rt.r)}</span></div></div>`; }).join('')}
+    <div class="itotal" id="itotal"></div></div>
+    <div class="isave"><button data-i="save">保存する</button></div>`;
+  updTotal();
 }
-function cardsHTML() {
-  const sv = savAt(cur);
-  return cardHTML('sav', '貯蓄', '', sv ?? 0, sv == null ? 'この月はまだ記録前' : fm(cur) + '末の貯蓄ぜんぶ', 'SAVINGS')
-    + D.accounts.map(a => cardHTML(a.id, a.name, '', a.alloc || 0, '毎月入れる額', a.role || '')).join('');
+function updTotal() {
+  const sp = sum(draft, L => sum(L, x => x.v)), sv = (+D.income || 0) - sp;
+  $('itotal').innerHTML = `<span>${fm(cur)} 貯蓄に回せる</span><b class="num">${yen(sv)}</b>`;
 }
-const PEEK = 58, FRONT = 194;
-function layout() {
-  const st = $('stack'); if (!st) return;
-  const ids = ['sav', ...D.accounts.map(a => a.id)].filter(i => i !== sel).concat(sel);
-  ids.forEach((id, k) => {
-    const el = st.querySelector(`[data-card="${CSS.escape(id)}"]`); if (!el) return;
-    el.style.top = (k * PEEK) + 'px'; el.style.zIndex = k + 1;
-    el.classList.toggle('front', id === sel);
-    el.setAttribute('aria-label', id === sel ? '編集する' : '手前に出す');
-  });
-  st.style.height = ((ids.length - 1) * PEEK + FRONT) + 'px';
-}
-function panel() {
-  const p = $('panel'); if (!p) return;
-  if (sel === 'sav') {
-    const B = D.savings.buckets, tot = savAt(cur) ?? 0, ud = undecided(), base = Math.max(tot, sum(B, b => b.v)) || 1;
-    const st = D.savings.start;
-    p.innerHTML = `<div class="pb">${B.map((b, j) => `<span style="width:${(+b.v || 0) / base * 100}%;background:${BUCKET_COL[j % BUCKET_COL.length]}"></span>`).join('')}</div>
-      ${B.map((b, j) => `<button class="row" data-ed="bucket" data-b="${esc(b.id)}"><span class="n"><i style="width:8px;height:8px;border-radius:50%;flex:none;background:${BUCKET_COL[j % BUCKET_COL.length]}"></i><span>${esc(b.n)}</span>${b.bank ? `<small>${esc(b.bank)}</small>` : ''}</span><span class="v num">${yen(+b.v || 0)}</span></button>`).join('')}
-      <div class="row r ${ud < 0 ? 'ng' : ''}"><span class="n"><span>${ud < 0 ? '振り分けすぎ' : 'まだ決めてない'}</span></span><span class="v num">${yen(ud)}</span></div>
-      <button class="add" data-add="bucket">＋ 振り分け先を追加</button>
-      <div class="inh">${esc(fm(st.m))}末の ${yen(st.v)} から、毎月の「貯蓄へ」を自動で足してるで</div>`;
-    return;
+document.addEventListener('input', e => {
+  const t = e.target; if (!draft || !t.dataset || t.dataset.ai == null) return;
+  const ai = +t.dataset.ai, j = +t.dataset.j, x = draft[ai][j]; if (!x) return;
+  if (t.dataset.k === 'n') x.n = t.value;
+  else { const d = t.value.replace(/[^\d]/g, ''); x.v = +d || 0; }
+  const rt = restText(ai), el = $('rest' + ai); el.className = 'irest' + (rt.r < 0 ? ' ng' : ''); el.innerHTML = `<span>${rt.t}</span><span class="num">${yen(rt.r)}</span>`;
+  updTotal();
+});
+document.addEventListener('focusin', e => { const t = e.target; if (draft && t.dataset && t.dataset.k === 'v') { t.value = t.value.replace(/[^\d]/g, ''); } });
+document.addEventListener('focusout', e => { const t = e.target; if (draft && t.dataset && t.dataset.k === 'v') { t.value = fmtN(+t.value.replace(/[^\d]/g, '')); } });
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-i]'); if (!b || !draft) return; const d = b.dataset;
+  if (d.i === 'close') closeInput();
+  else if (d.i === 'add') { draft[+d.ai].push({ id: uid(), n: '', v: 0 }); renderInput(); const L = inp().querySelectorAll(`input[data-ai="${d.ai}"][data-k="n"]`); L[L.length - 1].focus(); }
+  else if (d.i === 'del') { draft[+d.ai].splice(+d.j, 1); renderInput(); }
+  else if (d.i === 'save') {
+    const m = D.months[cur] = D.months[cur] || { items: {} }; m.items = m.items || {};
+    D.accounts.forEach((a, ai) => { m.items[a.id] = draft[ai].filter(x => (x.n || '').trim() || x.v).map(x => ({ id: x.id || uid(), n: (x.n || '').trim() || '内訳', v: +x.v || 0 })); });
+    closeInput(); commit(); toast(fm(cur) + 'の内訳を保存したで');
   }
-  const a = D.accounts.find(x => x.id === sel); if (!a) { p.innerHTML = ''; return; }
-  const L = itemsAt(cur, a), inherited = !ownItems(cur, a) && L.length;
-  const s = skinOf(a.id), r = restOf(a), al = +a.alloc || 0, base = Math.max(al, al - r) || 1;
-  p.innerHTML = `<div class="pb">${L.map((x, j) => `<span style="width:${(+x.v || 0) / base * 100}%;background:${s[3]};opacity:${Math.max(.35, 1 - j * .22)}"></span>`).join('')}</div>
-    ${L.map(x => `<button class="row" data-ed="item" data-i="${esc(x.id)}"><span class="n"><span>${esc(x.n)}</span></span><span class="v num">${yen(+x.v || 0)}</span></button>`).join('')}
-    <div class="row r ${r < 0 ? 'ng' : ''}"><span class="n"><span>${r < 0 ? '足りてへん' : L.length ? '残り → 貯蓄へ' : 'ぜんぶ → 貯蓄へ'}</span></span><span class="v num">${yen(r)}</span></div>
-    <button class="add" data-add="item">＋ 内訳を追加</button>
-    ${inherited ? `<div class="inh">前の月と同じ内訳を表示中。金額を直したら${esc(fm(cur))}だけ変わるで</div>` : ''}`;
-}
+});
+
 function catMap(m) {
   const map = new Map();
   D.accounts.forEach((a, i) => itemsAt(m, a).forEach(x => {
@@ -298,25 +369,6 @@ function catsHTML() {
     return `<div class="cat ${c.sv ? 'sv' : ''}"><div class="t"><span>${esc(c.n)}${c.from.size ? `<small>${esc([...c.from].join('・'))}</small>` : ''}</span><span class="num">${yen(c.v)}${df}${inc ? `<small>${Math.round(c.v / inc * 100)}%</small>` : ''}</span></div>
     <div class="tr"><i style="width:${c.v / max * 100}%;background:${c.col}"></i></div></div>`;
   }).join('');
-}
-function drawFlow() {
-  const s = $('flow'); if (!s) return; const W = s.clientWidth || 340, H = 100;
-  const sp = Math.max(spentAt(cur), 0), sv = toSavAt(cur);
-  const svp = Math.max(sv, 0), tot = Math.max(sp + svp, 1);
-  const x0 = 8, x1 = Math.round(W * 0.56), lab = x1 + 14, gap = 8, top = 6, avail = H - top * 2 - gap;
-  const h1 = Math.max(sp / tot * avail, sp ? 6 : 0), h2 = avail - h1 + (sp ? 0 : gap);
-  const L1 = top, L2 = top + h1, R1 = top, R2 = top + h1 + (sp ? gap : 0), m = (x0 + x1) / 2;
-  const band = (ly, lh, ry, rh, fill) => `<path d="M${x0},${ly} C${m},${ly} ${m},${ry} ${x1},${ry} L${x1},${ry + rh} C${m},${ry + rh} ${m},${ly + lh} ${x0},${ly + lh}Z" fill="${fill}"/>`;
-  let o = `<defs><linearGradient id="ga" x1="0" x2="1"><stop offset="0" stop-color="#3f3f46"/><stop offset="1" stop-color="#52525b"/></linearGradient>
-    <linearGradient id="gb" x1="0" x2="1"><stop offset="0" stop-color="#3f3f46"/><stop offset="1" stop-color="#38bdf8"/></linearGradient></defs>
-    <rect x="0" y="${top}" width="8" height="${H - top * 2}" rx="4" fill="#e4e4e7"/>`;
-  if (sp) o += band(L1, h1, R1, h1, 'url(#ga)');
-  if (svp) o += band(L2, h2, R2, h2, 'url(#gb)');
-  const cy = R2 + h2 / 2, mid = `M${x0 + 4},${L2 + h2 / 2} C${m},${L2 + h2 / 2} ${m},${cy} ${x1 - 4},${cy}`;
-  if (svp && !reduce) o += [0, 1, 2].map(k => `<circle r="${2.6 - k * .5}" fill="#e0f2fe" opacity="${1 - k * .25}"><animateMotion dur="2.4s" begin="${k * .8}s" repeatCount="indefinite" path="${mid}"/></circle>`).join('');
-  o += `<text x="${lab}" y="${R1 + 12}" font-size="12" fill="#71717a">使う</text><text x="${lab}" y="${R1 + 30}" font-size="15" font-weight="600" fill="#d4d4d8">${yen(sp)}</text>`;
-  o += `<text x="${lab}" y="62" font-size="12" fill="${sv < 0 ? '#fb923c' : '#7dd3fc'}">貯蓄へ</text><text x="${lab}" y="88" font-size="19" font-weight="600" fill="${sv < 0 ? '#fb923c' : '#7dd3fc'}">${yen(sv)}</text>`;
-  s.setAttribute('viewBox', `0 0 ${W} ${H}`); s.innerHTML = o;
 }
 function drawTrend() {
   const s = $('trend'); if (!s) return; const W = s.clientWidth || 340, H = 210;
@@ -354,7 +406,7 @@ function drawTrend() {
   }
   s.setAttribute('viewBox', `0 0 ${W} ${H}`); s.innerHTML = o;
 }
-addEventListener('resize', () => { if (D) { drawFlow(); drawTrend(); } });
+addEventListener('resize', () => { if (D) drawTrend(); });
 
 /* ---------- 下から出る編集シート ---------- */
 let sheetSave = null, sheetDel = null;
@@ -382,33 +434,26 @@ $('sheet').addEventListener('click', e => {
   else if (e.target.closest('[data-sh="del"]')) { const fn = sheetDel; closeSheet(); if (fn) fn(); }
 });
 
-const curA = () => D.accounts.find(a => a.id === sel);
 function editCard(id) {
   if (id === 'sav') return openSheet({ title: fm(cur) + '末の貯蓄ぜんぶ', fields: [{ html: `<p style="color:var(--sub);margin:0 0 12px;font-size:13px">実際の残高に合わせたいときに直してな。この月から先は、この額に毎月の「貯蓄へ」が足されていくで。</p>` }, { key: 'v', label: 'いまの貯蓄の合計', yen: 1, value: savAt(cur) ?? D.savings.start.v }], onSave: v => D.savings.start = { m: cur, v: v.v } });
   const a = D.accounts.find(x => x.id === id);
   openSheet({ title: '口座', fields: [{ key: 'n', label: '口座の名前', value: a.name }, { key: 'r', label: '使いみち', value: a.role || '', ph: '例:生活費' }, { key: 'v', label: '毎月入れる額', yen: 1, value: a.alloc || 0 }],
     onSave: v => { a.name = v.n || '口座'; a.role = v.r; a.alloc = v.v; },
-    onDelete: () => { D.accounts = D.accounts.filter(x => x !== a); sel = null; commit(); } });
+    onDelete: () => { D.accounts = D.accounts.filter(x => x !== a); commit(); } });
 }
 app.addEventListener('click', e => {
-  const card = e.target.closest('[data-card]');
-  if (card) { const id = card.dataset.card; if (id === sel) editCard(id); else { sel = id; layout(); panel(); } return; }
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
+  if (d.acct) return editCard(d.acct);
+  if (d.act === 'input') return openInput();
+  if (d.ed === 'savtotal') return editCard('sav');
   if (d.act === 'login') return login();
   if (d.act === 'logout') return logout();
   if (d.act === 'prev' || d.act === 'next') { cur = addM(cur, d.act === 'prev' ? -1 : 1); render(); return; }
   if (d.tab) { trendTab = d.tab; for (const x of app.querySelectorAll('[data-tab]')) x.setAttribute('aria-pressed', x.dataset.tab === trendTab); drawTrend(); return; }
   if (d.act === 'menu') return openSheet({ title: demo ? 'お試しモード' : 'アカウント', fields: [{ html: `<p style="color:var(--sub);margin:0 0 14px">${demo ? 'firebase-config.js を設定すると、ログインして夫婦で共有できるようになるで。' : esc(user.email)}</p>` }], onSave: null, onDelete: demo ? null : () => logout(), delLabel: 'ログアウト' });
   if (d.ed === 'income') openSheet({ title: '毎月の家のお金', fields: [{ key: 'v', label: '金額', yen: 1, value: D.income || 0 }], onSave: v => D.income = v.v });
-  if (d.ed === 'item') {
-    const a = curA(), idx = itemsAt(cur, a).findIndex(i => i.id === d.i), x0 = itemsAt(cur, a)[idx];
-    openSheet({ title: `${a.name} の内訳(${fm(cur)})`, fields: [{ key: 'n', label: '何に使った？', value: x0.n }, { key: 'v', label: '金額', yen: 1, value: x0.v || 0 }],
-      onSave: v => { const L = editable(a), x = L[idx]; x.n = v.n || '内訳'; x.v = v.v; },
-      onDelete: () => { const L = editable(a); L.splice(idx, 1); commit(); } });
-  }
   if (d.ed === 'bucket') { const x = D.savings.buckets.find(i => i.id === d.b); openSheet({ title: '貯蓄の振り分け', fields: [{ key: 'n', label: '目的', value: x.n }, { key: 'bank', label: '置いてる口座', value: x.bank, ph: '例:AA銀行' }, { key: 'v', label: '金額', yen: 1, value: x.v || 0 }], onSave: v => { x.n = v.n || '目的'; x.bank = v.bank; x.v = v.v; }, onDelete: () => { D.savings.buckets = D.savings.buckets.filter(i => i !== x); commit(); } }); }
-  if (d.add === 'acct') openSheet({ title: '口座を追加', fields: [{ key: 'n', label: '口座の名前', value: '', ph: '例:D銀行' }, { key: 'r', label: '使いみち', value: '', ph: '例:子ども' }, { key: 'v', label: '毎月入れる額', yen: 1, value: '' }], onSave: v => { const id = uid(); D.accounts.push({ id, name: v.n || '口座', role: v.r, alloc: v.v }); sel = id; } });
-  if (d.add === 'item') { const a = curA(); openSheet({ title: `${a.name} に内訳を追加(${fm(cur)})`, fields: [{ key: 'n', label: '何に使った？', value: '', ph: '例:食費' }, { key: 'v', label: '金額', yen: 1, value: '' }], onSave: v => editable(a).push({ id: uid(), n: v.n || '内訳', v: v.v }) }); }
+  if (d.add === 'acct') openSheet({ title: '口座を追加', fields: [{ key: 'n', label: '口座の名前', value: '', ph: '例:D銀行' }, { key: 'r', label: '使いみち', value: '', ph: '例:子ども' }, { key: 'v', label: '毎月入れる額', yen: 1, value: '' }], onSave: v => { const id = uid(); D.accounts.push({ id, name: v.n || '口座', role: v.r, alloc: v.v }); } });
   if (d.add === 'bucket') openSheet({ title: '振り分け先を追加', fields: [{ key: 'n', label: '目的', value: '', ph: '例:旅行' }, { key: 'bank', label: '置いてる口座', value: '', ph: '例:AC銀行' }, { key: 'v', label: '金額', yen: 1, value: '' }], onSave: v => D.savings.buckets.push({ id: uid(), n: v.n || '目的', bank: v.bank, v: v.v }) });
 });
 app.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset && e.target.dataset.card) { e.preventDefault(); e.target.click(); } });
@@ -452,7 +497,7 @@ async function start() {
     unsub = fs.onSnapshot(fb.ref, snap => {
       if (!snap.exists()) { D = normalize(sample()); phase = 'ready'; commit(); return; }
       D = normalize(snap.data()); phase = 'ready';
-      if (!$('sheet').hidden) pending = true; else render();
+      if (!$('sheet').hidden || !inp().hidden) pending = true; else render();
     }, err => { if (err.code === 'permission-denied') denied = true; else toast('読み込めへんかった:' + err.code); phase = 'ready'; render(); });
   });
 }

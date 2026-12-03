@@ -1,5 +1,5 @@
 // 画面ファイルだけキャッシュ(電波が弱くても開けるように)。データはFirebaseから毎回取る。
-const CACHE = 'okane-v8';
+const CACHE = 'okane-v9';
 const ASSETS = ['./', './index.html', './firebase-config.js', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS))); self.skipWaiting(); });
 self.addEventListener('activate', e => {

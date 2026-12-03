@@ -6,8 +6,8 @@ service cloud.firestore {
       allow read, write: if request.auth != null
         && request.auth.token.email_verified == true
         && request.auth.token.email.lower() in [
-             'your-address@gmail.com',
-             'wife-address@gmail.com'
+             'gohgoh0702@gmail.com',
+             'meexbell.323@gmail.com'
            ];
     }
   }

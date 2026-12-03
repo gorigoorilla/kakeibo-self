@@ -12,6 +12,6 @@ export const FIREBASE_CONFIG = {
 // ② 使える人のGoogleアカウント(Gmailアドレス)。夫婦2人分を書く。
 //    ※ firestore.rules にも同じアドレスを書くこと(こっちが本当の鍵)
 export const ALLOWED_EMAILS = [
-  "your-address@gmail.com",
-  "wife-address@gmail.com"
+  "gohgoh0702@gmail.com",
+  "meexbell.323@gmail.com"
 ];

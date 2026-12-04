@@ -173,6 +173,49 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
 .itotal span{font-size:14px}.itotal b{font-size:24px}
 .isave{position:fixed;left:0;right:0;bottom:0;padding:12px 16px calc(env(safe-area-inset-bottom) + 14px);background:linear-gradient(transparent,var(--bg) 30%)}
 .isave button{display:block;width:min(448px,100%);margin:0 auto;height:56px;border-radius:16px;background:#f4f4f5;color:#09090b;font-weight:600;font-size:16px;text-align:center}
+
+.acc .it span:first-child{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+.acc .it small{font-size:11px;color:var(--mute)}
+.acc .it small.ov{color:var(--warn)}.acc .it small.un{color:#86efac}
+.acc .it em,.ct em{font-style:normal;font-size:10px;color:#a1a1aa;border:1px solid #3f3f46;border-radius:99px;padding:0 6px;margin-left:4px}
+.acc .it.pl .num{color:#71717a}
+.wdb{background:#1f0f10;border:1px solid #3b1416;border-radius:16px;padding:10px 16px;margin:0 0 12px}
+.wdb .wh{display:flex;justify-content:space-between;align-items:baseline;color:#fca5a5;font-size:13px}
+.wdb .wh b{font-size:18px;color:#f87171}
+.wdb .wr{display:flex;justify-content:space-between;font-size:14px;color:#fecaca;padding:4px 0}
+.wdb .wr small{font-size:11px;color:#f87171;margin-left:6px}
+.sav .sv2{font-size:12px;color:#7dd3fc;margin:-4px 0 4px}
+button.cat{display:block;width:100%;text-align:left}
+.ic2{display:grid;grid-template-columns:1fr 118px 36px;gap:6px;margin-bottom:8px;align-items:center}
+.ic2 .lb{display:flex;flex-direction:column;justify-content:center;min-height:46px;padding:0 4px;color:#e4e4e7;font-size:15px;line-height:1.3}
+.ic2 .lb small{font-size:11px;color:var(--mute)}
+.ic2 .f,.iw3 .f,.f.memo{font:inherit;font-size:16px;height:46px;border-radius:10px;border:1px solid #2a2a2f;background:#0c0c0e;color:var(--ink);padding:0 12px;width:100%}
+.ic2 .f.num,.iw3 .f.num{text-align:right;font-variant-numeric:tabular-nums}
+.ic2 .f::placeholder,.iw3 .f::placeholder,.f.memo::placeholder{color:#52525b}
+.ic2 .f:focus,.iw3 .f:focus,.f.memo:focus{border-color:var(--acc);outline:0;box-shadow:0 0 0 2px rgba(125,211,252,.25)}
+.f.memo{display:block;margin:-2px 0 8px;font-size:15px;height:42px;width:calc(100% - 42px)}
+.iw3{display:grid;grid-template-columns:1fr 118px 36px;gap:6px;margin-bottom:12px;align-items:center}
+.iw3 .sel{grid-column:1/3;height:42px;font-size:15px;color:#fca5a5;-webkit-appearance:none;appearance:none;background:#0c0c0e url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%2371717a' fill='none' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 12px center}
+.iw3 .x,.ic2 .x{height:44px;color:#52525b;text-align:center}
+.wdi{border-color:#3b1416}
+.itotal{display:block;padding:8px 6px}
+.itotal div{display:flex;justify-content:space-between;align-items:baseline;color:var(--acc);padding:3px 0}
+.itotal .red{color:#f87171}.itotal .net{color:#f4f4f5;border-top:1px solid #27272a;margin-top:4px;padding-top:8px}
+.ct{margin:0 0 8px}
+.ctr{display:grid;grid-template-columns:40px 1fr auto;gap:10px;align-items:center;padding:6px 0;font-size:14px;color:var(--sub)}
+.ctr.on{color:#f4f4f5;font-weight:600}
+.ctr .cb{height:10px;border-radius:5px;background:#1f1f23;overflow:hidden}.ctr .cb i{display:block;height:100%;border-radius:5px}
+.ctr b{font-weight:500;white-space:nowrap}
+.ctm{font-size:12px;color:var(--mute);padding:0 0 4px 50px}
+.ctav{font-size:13px;color:var(--mute);margin:4px 0 12px}
+.cm{margin-top:4px;padding-top:10px;border-top:1px solid #232327}
+.cmh{font-size:13px;color:var(--sub);font-weight:600;margin-bottom:8px}
+.cmr{display:grid;grid-template-columns:1fr 110px 40px;gap:6px;margin-bottom:6px;align-items:center}
+.cmr input{font:inherit;font-size:16px;height:46px;border-radius:10px;border:1px solid #2a2a2f;background:#0c0c0e;color:var(--ink);padding:0 12px;width:100%}
+.cmr input[inputmode=numeric]{text-align:right;font-variant-numeric:tabular-nums}
+.cmh2{font-size:11px;color:var(--mute);margin-bottom:2px}.cmh2 span:nth-child(2){text-align:right}
+.cmn{font-size:12px;color:var(--mute);margin:6px 0 10px}
+.sheet form{max-height:88vh;overflow-y:auto}
 </style>
 </head>
 <body>
@@ -184,39 +227,37 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
 import { FIREBASE_CONFIG, ALLOWED_EMAILS } from './firebase-config.js';
 
 const SDK = 'https://www.gstatic.com/firebasejs/10.12.2/';
-/* カードの色:[左上, 右下, 文字色, バー色] */
-const SKINS = [
-  ['#1e3a8a', '#0b1530', '#ffffff', '#3b82f6'],
-  ['#3a2a12', '#1f160a', '#fde68a', '#d6a24a'],
-  ['#0f3d2e', '#0a2219', '#d1fae5', '#34d399'],
-  ['#4a1d2e', '#230b15', '#fecdd3', '#f472b6'],
-  ['#2e2a5a', '#120f2b', '#e0e7ff', '#818cf8'],
-  ['#3d2a1e', '#1a120c', '#fed7aa', '#fb923c']
-];
-const SAV_SKIN = ['#2a2a2e', '#121214', '#e4e4e7', '#7dd3fc'];
+const ACC_COL = ['#3b82f6', '#d6a24a', '#34d399', '#f472b6', '#818cf8', '#fb923c'];
 const BUCKET_COL = ['#7dd3fc', '#a78bfa', '#f9a8d4', '#fcd34d', '#86efac', '#fdba74'];
+const RED = '#f87171';
 
 /* ---------- 月の道具 ---------- */
 const ym = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
 const NOW = ym(new Date());
 const addM = (m, n) => { let y = +m.slice(0, 4), k = +m.slice(5) + n; while (k < 1) { k += 12; y--; } while (k > 12) { k -= 12; y++; } return y + '-' + String(k).padStart(2, '0'); };
 const fm = m => m.slice(0, 4) + '年' + (+m.slice(5)) + '月';
+const mm = m => (+m.slice(5)) + '月';
 
+/* ---------- データの形 ----------
+  accounts: [{ id, name, role, alloc, cats:[{ id, n, plan(予定額), other?, active, offFrom? }] }]   ← 費目マスタは口座ごと
+  months:   { 'YYYY-MM': { amt:{ 費目id: 実際の金額(打った分だけ) }, memo:{ その他の費目id: 'メモ' }, wd:[{ id, n, v, b(振り分け先id or '') }] } }
+  savings:  { start:{ m, v }, buckets:[{ id, n, bank, v }] }
+*/
 function sample() {
-  const p = addM(NOW, -1);
+  const p = addM(NOW, -1), pp = addM(NOW, -2);
   return {
     income: 280000,
     accounts: [
-      { id: 'a1', name: 'A銀行', role: '生活費', alloc: 150000 },
-      { id: 'a2', name: 'B銀行', role: '固定費', alloc: 100000 },
-      { id: 'a3', name: 'C銀行', role: '貯蓄用', alloc: 30000 }
+      { id: 'a1', name: 'A銀行', role: '生活費', alloc: 150000, cats: [{ id: 'c1', n: '食費', plan: 50000, active: true }, { id: 'c2', n: '日用品', plan: 60000, active: true }, { id: 'a1_o', n: 'その他', other: true, active: true }] },
+      { id: 'a2', name: 'B銀行', role: '固定費', alloc: 100000, cats: [{ id: 'c3', n: '保険', plan: 25000, active: true }, { id: 'c4', n: '光熱費・通信', plan: 35000, active: true }, { id: 'a2_o', n: 'その他', other: true, active: true }] },
+      { id: 'a3', name: 'C銀行', role: '貯蓄用', alloc: 30000, cats: [{ id: 'a3_o', n: 'その他', other: true, active: true }] }
     ],
     months: {
-      [addM(NOW, -2)]: { items: { a1: [{ id: 'i1', n: '食費', v: 52000 }, { id: 'i2', n: '日用品', v: 63000 }], a2: [{ id: 'i3', n: '保険', v: 25000 }, { id: 'i4', n: '光熱費・通信', v: 38000 }] } },
-      [p]: { items: { a1: [{ id: 'i1', n: '食費', v: 48000 }, { id: 'i2', n: '日用品', v: 58000 }], a2: [{ id: 'i3', n: '保険', v: 25000 }, { id: 'i4', n: '光熱費・通信', v: 41000 }] } },
-      [NOW]: { items: { a1: [{ id: 'i1', n: '食費', v: 50000 }, { id: 'i2', n: '日用品', v: 60000 }] } }
+      [pp]: { amt: { c1: 52000, c2: 63000, c3: 25000, c4: 38000 } },
+      [p]: { amt: { c1: 48000, c2: 58000, c3: 25000, c4: 41000, a1_o: 30000 }, memo: { a1_o: '冠婚祭' } },
+      [NOW]: { amt: { c1: 47000 }, wd: [{ id: 'w1', n: '車検', v: 80000, b: 'b1' }] }
     },
-    savings: { start: { m: addM(NOW, -3), v: 300000 }, buckets: [{ id: 'b1', n: '生活予備', bank: 'AA銀行', v: 100000 }, { id: 'b2', n: '子供', bank: 'AB銀行', v: 50000 }] }
+    savings: { start: { m: addM(NOW, -3), v: 300000 }, buckets: [{ id: 'b1', n: '生活予備', bank: 'AA銀行', v: 20000 }, { id: 'b2', n: '子供', bank: 'AB銀行', v: 50000 }] }
   };
 }
 
@@ -229,185 +270,240 @@ const sum = (a, f) => a.reduce((s, x) => s + (+f(x) || 0), 0);
 const uid = () => Math.random().toString(36).slice(2, 10);
 const clone = o => JSON.parse(JSON.stringify(o));
 const demo = !FIREBASE_CONFIG || !FIREBASE_CONFIG.apiKey;
-const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 let D = null, user = null, phase = 'loading', denied = false, pending = false, fb = null;
 let cur = NOW, trendTab = 'flow', loginHelp = false;
 
 function toast(t) { const e = $('toast'); e.textContent = t; e.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => e.hidden = true, 2600); }
 
-/* 古い形のデータ(月なし)を月ありに直す */
+/* 前の形(自由入力の内訳)のデータを、費目マスタの形に移し替える */
 function normalize(d) {
   d.accounts = d.accounts || []; d.months = d.months || {};
-  d.savings = d.savings || { total: 0, buckets: [] }; d.savings.buckets = d.savings.buckets || [];
-  const legacy = d.accounts.filter(a => Array.isArray(a.items));
-  if (legacy.length) { const m = d.months[NOW] = d.months[NOW] || { items: {} }; m.items = m.items || {}; legacy.forEach(a => { if (!m.items[a.id]) m.items[a.id] = a.items; delete a.items; }); }
+  d.savings = d.savings || { buckets: [] }; d.savings.buckets = d.savings.buckets || [];
   if (!d.savings.start) d.savings.start = { m: NOW, v: +d.savings.total || 0 };
   delete d.savings.total;
+  // さらに古い形:口座の中に items
+  d.accounts.forEach(a => { if (Array.isArray(a.items)) { const m = d.months[NOW] = d.months[NOW] || {}; m.items = m.items || {}; if (!m.items[a.id]) m.items[a.id] = a.items; delete a.items; } });
+  const ks = Object.keys(d.months).sort();
+  const legacy = ks.some(k => d.months[k].items);
+  d.accounts.forEach(a => { a.cats = a.cats || []; if (!a.cats.some(c => c.other)) a.cats.push({ id: a.id + '_o', n: 'その他', other: true, active: true }); });
+  if (legacy) {
+    const ownIt = (k, a) => d.months[k] && d.months[k].items && Array.isArray(d.months[k].items[a.id]) ? d.months[k].items[a.id] : null;
+    const itAt = (k, a) => ownIt(k, a) || (() => { const p = ks.filter(x => x < k && ownIt(x, a)).pop(); return p ? ownIt(p, a) : []; })();
+    d.accounts.forEach(a => {
+      const names = []; ks.forEach(k => (ownIt(k, a) || []).forEach(x => { const n = (x.n || '').trim() || '内訳'; if (!names.includes(n)) names.push(n); }));
+      const other = a.cats.find(c => c.other);
+      names.forEach(n => { if (!a.cats.some(c => c.n === n && !c.other)) a.cats.splice(a.cats.indexOf(other), 0, { id: uid(), n, active: true }); });
+    });
+    const conv = {};
+    ks.forEach(k => {
+      const amt = {};
+      d.accounts.forEach(a => itAt(k, a).forEach(x => { const n = (x.n || '').trim() || '内訳'; const c = a.cats.find(c => c.n === n && !c.other); if (c) amt[c.id] = (amt[c.id] || 0) + (+x.v || 0); }));
+      conv[k] = amt;
+    });
+    ks.forEach(k => { d.months[k].amt = d.months[k].amt || conv[k]; delete d.months[k].items; });
+  }
+  const ks2 = Object.keys(d.months).sort();
+  d.accounts.forEach(a => a.cats.forEach(c => { if (c.plan == null) { let p = 0; ks2.forEach(k => { const r = d.months[k]; if (r.amt && r.amt[c.id] != null) p = +r.amt[c.id]; }); c.plan = c.other ? 0 : p; } }));
   return d;
 }
 
-/* ---------- 計算(すべて「その月」基準) ---------- */
+/* ---------- 計算 ---------- */
 const keys = () => Object.keys(D.months).sort();
-function ownItems(m, a) { const r = D.months[m]; return r && r.items && Array.isArray(r.items[a.id]) ? r.items[a.id] : null; }
-function itemsAt(m, a) { // その月に無ければ、前の月から引き継ぎ
-  const own = ownItems(m, a); if (own) return own;
-  const k = keys().filter(x => x < m && ownItems(x, a)).pop();
-  return k ? ownItems(k, a) : [];
+const firstM = () => keys()[0] || cur;
+const allCats = () => D.accounts.flatMap((a, i) => a.cats.map(c => ({ c, a, i })));
+const ownAmt = (m, c) => { const r = D.months[m]; return r && r.amt && r.amt[c.id] != null ? +r.amt[c.id] : null; };
+const ownMonth = m => !!(D.months[m] && D.months[m].amt && Object.keys(D.months[m].amt).length);
+function amtOf(m, c) { // 実際に打った額。打ってなければ予定額(その他・外した費目は0)
+  const v = ownAmt(m, c); if (v != null) return v;
+  if (c.other || (c.active === false && (!c.offFrom || m >= c.offFrom))) return 0;
+  return +c.plan || 0;
 }
-const restOf = (a, m = cur) => (+a.alloc || 0) - sum(itemsAt(m, a), x => x.v);
-const spentAt = m => sum(D.accounts, a => sum(itemsAt(m, a), x => x.v));
+const isAct = (m, c) => ownAmt(m, c) != null;
+const memoOf = (m, c) => { const r = D.months[m]; return (r && r.memo && r.memo[c.id]) || ''; };
+const wdOf = m => (D.months[m] && D.months[m].wd) || [];
+const spentAcc = (m, a) => sum(a.cats, c => amtOf(m, c));
+const restOf = (a, m = cur) => (+a.alloc || 0) - spentAcc(m, a);
+const spentAt = m => m < firstM() ? 0 : sum(D.accounts, a => spentAcc(m, a));
 const toSavAt = m => (+D.income || 0) - spentAt(m);
+const wdAt = m => sum(wdOf(m), w => w.v);
 const loose = () => (+D.income || 0) - sum(D.accounts, a => a.alloc);
-function savAt(m) { const st = D.savings.start; if (m < st.m) return null; let v = +st.v || 0; for (let k = addM(st.m, 1); k <= m; k = addM(k, 1)) v += toSavAt(k); return v; }
+function savAt(m) { const st = D.savings.start; if (m < st.m) return null; let v = +st.v || 0; for (let k = addM(st.m, 1); k <= m; k = addM(k, 1)) if (k >= firstM()) v += toSavAt(k) - wdAt(k); return v; }
 const undecided = () => (savAt(cur) ?? 0) - sum(D.savings.buckets, b => b.v);
-const skinOf = id => { const i = D.accounts.findIndex(a => a.id === id); return id === 'sav' ? SAV_SKIN : SKINS[(i < 0 ? 0 : i) % SKINS.length]; };
-function editable(a) { // この月の内訳を書き換えられる状態にする(引き継ぎ分をコピー)
-  const m = D.months[cur] = D.months[cur] || { items: {} }; m.items = m.items || {};
-  if (!Array.isArray(m.items[a.id])) m.items[a.id] = clone(itemsAt(cur, a));
-  return m.items[a.id];
-}
+const bucketName = id => { const b = D.savings.buckets.find(x => x.id === id); return b ? b.n : 'まだ決めてない分'; };
+const showCat = (m, c) => (c.active !== false && !c.other) || amtOf(m, c) > 0;
 
 /* ---------- 画面 ---------- */
 function render() {
   if (phase === 'loading') { app.innerHTML = `<div class="center"><img src="icon-192.png" alt=""><div style="color:var(--mute)">読み込み中…</div></div>`; return; }
   if (!user && !demo) { app.innerHTML = `<div class="center"><img src="icon-192.png" alt=""><h1 style="margin:0;font-size:26px;font-weight:600">家のお金</h1><p style="color:var(--mute);margin:0">夫婦で見るお金の振り分け</p><button class="btn" data-act="login">Googleでログイン</button>${loginHelp ? `<p style="color:var(--warn);font-size:14px;margin:0">この画面ではログインできへんみたい。<br>アドレスをコピーして <b>Safari</b> で開いてな。</p>` : ''}<p style="color:var(--mute);font-size:12px;margin:8px 0 0">iPhoneはSafariで開いてログイン → 共有ボタン →「ホーム画面に追加」</p></div>`; return; }
   if (denied) { app.innerHTML = `<div class="center"><img src="icon-192.png" alt=""><p>${esc(user.email)} では使えへんみたい。<br>登録したアカウントでログインしてな。</p><button class="btn ghost" data-act="logout">ログアウト</button></div>`; return; }
-  const inc = +D.income || 0, sp = spentAt(cur), sv = toSavAt(cur), lo = loose();
-  const inheritedAll = D.accounts.length && !D.accounts.some(a => ownItems(cur, a));
+  const inc = +D.income || 0, sp = spentAt(cur), sv = toSavAt(cur), lo = loose(), W = wdOf(cur), wd = wdAt(cur);
   let h = `<div class="wrap"><div class="hd"><b>家のお金</b><div class="mn"><button data-act="prev" aria-label="前の月">‹</button><span>${fm(cur)}</span><button data-act="next" aria-label="次の月">›</button><button class="ic" data-act="menu" aria-label="メニュー">⋯</button></div></div>`;
   if (demo) h += `<div class="demo">お試しモード(Firebase未設定)。書き換えても保存はされへんで。</div>`;
   h += `<div class="hero"><div class="l">${cur === NOW ? '今月' : fm(cur)} 貯蓄に回せる${cur > NOW ? '<span class="tag plan">予定</span>' : ''}</div><div class="v num ${sv < 0 ? 'ng' : ''}">${yen(sv)}</div>
-    <div class="s">${man(inc)}のうち 使うのは ${man(sp)}${inheritedAll ? ' ・ 先月と同じ内訳で計算中' : ''}</div></div>`;
+    <div class="s">${man(inc)}のうち 使うのは ${man(sp)}${!ownMonth(cur) ? ' ・ まだ予定の金額で計算中' : ''}</div></div>`;
   h += `<button class="top" data-ed="income"><span><small>毎月の家のお金</small>入ってくる</span><b class="num">${yen(inc)}</b></button><div class="flow">`;
   D.accounts.forEach((a, i) => {
-    const L = itemsAt(cur, a), r = restOf(a), col = SKINS[i % SKINS.length][3];
-    h += `<div class="acc"><button class="ah" data-acct="${esc(a.id)}"><span class="n"><i style="background:${col}"></i>${esc(a.name)}${a.role ? `<small>${esc(a.role)}</small>` : ''}</span><b class="num">${yen(a.alloc || 0)}</b></button>
-      ${L.map(x => `<div class="it"><span>${esc(x.n)}</span><span class="num">${yen(+x.v || 0)}</span></div>`).join('')}
-      <div class="rest ${r < 0 ? 'ng' : ''} ${L.length ? '' : 'solo'}"><span>${r < 0 ? '足りてへん' : L.length ? '残り → 貯蓄へ' : 'ぜんぶ → 貯蓄へ'}</span><span class="num">${yen(r)}</span></div></div>`;
+    const r = restOf(a), cs = a.cats.filter(c => showCat(cur, c)), has = cs.some(c => amtOf(cur, c) > 0);
+    h += `<div class="acc"><button class="ah" data-acct="${esc(a.id)}"><span class="n"><i style="background:${ACC_COL[i % ACC_COL.length]}"></i>${esc(a.name)}${a.role ? `<small>${esc(a.role)}</small>` : ''}</span><b class="num">${yen(a.alloc || 0)}</b></button>
+      ${cs.map(c => { const act = isAct(cur, c), df = act && !c.other ? amtOf(cur, c) - (+c.plan || 0) : 0;
+        return `<div class="it ${act || c.other ? '' : 'pl'}"><span>${esc(c.n)}${c.other && memoOf(cur, c) ? `<small>${esc(memoOf(cur, c))}</small>` : ''}${!act && !c.other ? '<em>予定</em>' : ''}${df ? `<small class="${df > 0 ? 'ov' : 'un'}">予定より${df > 0 ? '+' : '−'}${Math.abs(df).toLocaleString('ja-JP')}</small>` : ''}</span><span class="num">${yen(amtOf(cur, c))}</span></div>`; }).join('')}
+      <div class="rest ${r < 0 ? 'ng' : ''} ${cs.length ? '' : 'solo'}"><span>${r < 0 ? '足りてへん' : has ? '残り → 貯蓄へ' : 'ぜんぶ → 貯蓄へ'}</span><span class="num">${yen(r)}</span></div></div>`;
   });
   if (lo) h += `<div class="acc"><div class="rest solo ${lo < 0 ? 'ng' : ''}"><span>${lo < 0 ? '口座に入れる額が多すぎ' : 'どの口座にも入れてない → 貯蓄へ'}</span><span class="num">${yen(lo)}</span></div></div>`;
   h += `<button class="addacc" data-add="acct">＋ 口座を追加</button></div>`;
   const tot = savAt(cur), B = D.savings.buckets, ud = undecided(), base = Math.max(tot ?? 0, sum(B, b => b.v)) || 1;
-  h += `<div class="down"><i>↓</i>残りを集めて 貯蓄へ ${yen(sv)}</div>
-    <div class="sav"><button class="h" data-ed="savtotal"><span>貯蓄ぜんぶ(${+cur.slice(5)}月末)</span><b class="num">${tot == null ? '記録前' : yen(tot)}</b></button>
-    <div class="bar">${B.map((b, j) => `<span style="width:${(+b.v || 0) / base * 100}%;background:${BUCKET_COL[j % BUCKET_COL.length]}"></span>`).join('')}</div>
+  h += `<div class="down"><i>↓</i>残りを集めて 貯蓄へ ${yen(sv)}</div>`;
+  if (W.length) h += `<div class="wdb"><div class="wh"><span>${mm(cur)} 貯蓄から使った</span><b class="num">${yen(-wd)}</b></div>${W.map(w => `<div class="wr"><span>${esc(w.n || '出費')}<small>${esc(bucketName(w.b))}から</small></span><span class="num">${yen(-(+w.v || 0))}</span></div>`).join('')}</div>`;
+  h += `<div class="sav"><button class="h" data-ed="savtotal"><span>貯蓄ぜんぶ(${mm(cur)}末)</span><b class="num">${tot == null ? '記録前' : yen(tot)}</b></button>
+    ${tot != null && cur > D.savings.start.m && cur >= firstM() ? `<div class="sv2">先月末 ${yen(savAt(addM(cur, -1)) ?? 0)} ＋ 貯蓄へ ${yen(sv)}${wd ? ` − 使った ${yen(wd)}` : ''}</div>` : ''}
+    <div class="bar">${B.map((b, j) => `<span style="width:${Math.max(+b.v || 0, 0) / base * 100}%;background:${BUCKET_COL[j % BUCKET_COL.length]}"></span>`).join('')}</div>
     ${B.map((b, j) => `<button class="r" data-ed="bucket" data-b="${esc(b.id)}"><span><i style="background:${BUCKET_COL[j % BUCKET_COL.length]}"></i>${esc(b.n)}${b.bank ? `<small>${esc(b.bank)}</small>` : ''}</span><span class="num">${yen(+b.v || 0)}</span></button>`).join('')}
     <div class="r dim ${ud < 0 ? 'ng' : ''}"><span>${ud < 0 ? '振り分けすぎ' : 'まだ決めてない'}</span><span class="num">${yen(ud)}</span></div>
     <button class="r add" data-add="bucket">＋ 振り分け先を追加</button></div>`;
   h += `<div class="sec"><span>月別の推移</span><small>${fm(addM(cur, -5))}〜${fm(cur)}</small></div>
     <div class="trend"><div class="tabs"><button data-tab="flow" aria-pressed="${trendTab === 'flow'}">使う・貯蓄へ</button><button data-tab="sav" aria-pressed="${trendTab === 'sav'}">貯蓄ぜんぶ</button></div><svg id="trend" role="img" aria-label="月ごとの推移"></svg><div class="lgd" id="lgd"></div></div>
-    <div class="sec"><span>使いみち別</span><small>${fm(cur)}・先月との差</small></div><div class="cats">${catsHTML()}</div>
-    <p class="hint">内訳をタップすると入力画面が開くで。口座の名前をタップで口座の設定</p>`;
+    <div class="sec"><span>費目別</span><small>${fm(cur)}・先月との差</small></div><div class="cats">${catsHTML()}</div>
+    <p class="hint">費目をタップするとその費目の推移、口座の名前をタップで口座と費目マスタの設定</p>`;
   const up = D.updatedAt && D.updatedAt.toDate ? D.updatedAt.toDate() : null;
   if (up) h += `<p class="hint">最終更新 ${up.getMonth() + 1}/${up.getDate()} ${String(up.getHours()).padStart(2, '0')}:${String(up.getMinutes()).padStart(2, '0')}${D.updatedBy ? ' ・ ' + esc(D.updatedBy) : ''}</p>`;
-  h += `</div><button class="fab" data-act="input">✎ ${+cur.slice(5)}月の内訳を入力する</button>`;
+  h += `</div><button class="fab" data-act="input">✎ ${mm(cur)}の内訳を入力する</button>`;
   app.innerHTML = h;
   drawTrend();
 }
+function catsHTML() {
+  const list = allCats().map(({ c, a, i }) => ({ id: c.id, n: c.n, from: a.name, v: amtOf(cur, c), pv: amtOf(addM(cur, -1), c), col: ACC_COL[i % ACC_COL.length], memo: c.other ? memoOf(cur, c) : '' })).filter(x => x.v > 0 || x.pv > 0);
+  const sv = toSavAt(cur); if (sv > 0) list.push({ n: '貯蓄へ', v: sv, pv: toSavAt(addM(cur, -1)), col: '#38bdf8', sv: 1 });
+  if (!list.length) return `<div class="empty">内訳を入れると、ここに費目別のグラフが出るで</div>`;
+  list.sort((a, b) => b.v - a.v);
+  const max = Math.max(...list.map(c => c.v), 1), inc = +D.income || 0;
+  return list.map(c => {
+    const d = c.v - c.pv, df = d && c.pv != null ? `<span class="diff ${d > 0 ? 'up' : 'dn'}">${d > 0 ? '▲' : '▼'}${man(Math.abs(d))}</span>` : '';
+    return `<${c.sv ? 'div' : 'button'} class="cat ${c.sv ? 'sv' : ''}" ${c.id ? `data-cat="${esc(c.id)}"` : ''}><div class="t"><span>${esc(c.n)}${c.from ? `<small>${esc(c.from)}${c.memo ? '・' + esc(c.memo) : ''}</small>` : ''}</span><span class="num">${yen(c.v)}${df}${inc ? `<small>${Math.round(c.v / inc * 100)}%</small>` : ''}</span></div>
+    <div class="tr"><i style="width:${c.v / max * 100}%;background:${c.col}"></i></div></${c.sv ? 'div' : 'button'}>`;
+  }).join('');
+}
+function catTrend(id) {
+  const f = allCats().find(x => x.c.id === id); if (!f) return;
+  const ms = [-5, -4, -3, -2, -1, 0].map(k => addM(cur, k)), vs = ms.map(m => m < firstM() ? null : amtOf(m, f.c)), max = Math.max(...vs.map(v => v || 0), 1);
+  const avg = vs.filter(v => v != null), av = avg.length ? sum(avg, v => v) / avg.length : 0;
+  openSheet({ title: `${f.c.n}(${f.a.name})の推移`, onSave: null, fields: [{ html: `<div class="ct">${ms.map((m, i) => `<div class="ctr ${m === cur ? 'on' : ''}"><span>${mm(m)}</span><div class="cb"><i style="width:${(vs[i] || 0) / max * 100}%;background:${ACC_COL[f.i % ACC_COL.length]}"></i></div><b class="num">${vs[i] == null ? '—' : yen(vs[i])}${vs[i] != null && !f.c.other && !isAct(m, f.c) ? '<em>予定</em>' : ''}</b></div>${f.c.other && memoOf(m, f.c) ? `<div class="ctm">${esc(memoOf(m, f.c))}</div>` : ''}`).join('')}</div><p class="ctav">${avg.length}か月の平均 <b class="num">${yen(av)}</b>${f.c.other ? '' : `・予定額 <b class="num">${yen(f.c.plan || 0)}</b>`}</p>` }] });
+}
+function drawTrend() {
+  const s = $('trend'); if (!s) return; const W = s.clientWidth || 340, H = 220;
+  const ms = [-5, -4, -3, -2, -1, 0].map(k => addM(cur, k));
+  const T = 20, B = 26, L = 4, R = 4, cw = (W - L - R) / ms.length, bw = Math.min(30, cw * .5);
+  const lab = (m, i) => `<text x="${L + cw * i + cw / 2}" y="${H - 8}" text-anchor="middle" font-size="11" fill="${m === cur ? '#f4f4f5' : '#71717a'}" font-weight="${m === cur ? 600 : 400}">${mm(m)}</text>`;
+  let o = '';
+  if (trendTab === 'flow') {
+    const first = firstM();
+    const rows = ms.map(m => ({ m, none: m < first, sp: Math.max(spentAt(m), 0), sv: Math.max(toSavAt(m), 0), wd: wdAt(m) }));
+    const vis = rows.filter(r => !r.none), maxP = Math.max(...vis.map(r => r.sp + r.sv), 1), maxN = Math.max(...vis.map(r => r.wd), 0);
+    const area = H - T - B, k = area / (maxP + maxN), y0 = T + maxP * k;
+    o += `<line x1="0" x2="${W}" y1="${y0}" y2="${y0}" stroke="#3f3f46"/>`;
+    rows.forEach((r, i) => {
+      if (r.none) { o += lab(r.m, i) + `<text x="${L + cw * i + cw / 2}" y="${y0 - 8}" text-anchor="middle" font-size="10" fill="#3f3f46">記録なし</text>`; return; }
+      const x = L + cw * i + (cw - bw) / 2, hs = r.sp * k, hv = r.sv * k, hw = r.wd * k, op = r.m === cur ? 1 : .55;
+      o += `<rect x="${x}" y="${y0 - hs}" width="${bw}" height="${hs}" rx="4" fill="#52525b" opacity="${op}"/>`;
+      if (hv) o += `<rect x="${x}" y="${y0 - hs - hv - 2}" width="${bw}" height="${hv}" rx="4" fill="#38bdf8" opacity="${op}"/>`;
+      if (hv > 14) o += `<text x="${x + bw / 2}" y="${y0 - hs - hv / 2 + 2}" text-anchor="middle" font-size="10" fill="#082f49" font-weight="600">${man(r.sv).replace('万', '')}</text>`;
+      if (hw) o += `<rect x="${x}" y="${y0 + 2}" width="${bw}" height="${hw}" rx="4" fill="${RED}" opacity="${op}"/>`;
+      if (hw > 14) o += `<text x="${x + bw / 2}" y="${y0 + 2 + hw / 2 + 4}" text-anchor="middle" font-size="10" fill="#450a0a" font-weight="600">${man(r.wd).replace('万', '')}</text>`;
+      o += lab(r.m, i);
+    });
+    $('lgd').innerHTML = `<span><i style="background:#52525b"></i>使った</span><span><i style="background:#38bdf8"></i>貯蓄へ</span><span><i style="background:${RED}"></i>貯蓄から使った</span><span>(万円)</span>`;
+  } else {
+    o += `<line x1="0" x2="${W}" y1="${H - B}" y2="${H - B}" stroke="#27272a"/>`;
+    const v = ms.map(m => m < firstM() && m !== D.savings.start.m ? null : savAt(m)), have = v.filter(x => x != null);
+    if (!have.length) { s.innerHTML = o + `<text x="${W / 2}" y="${H / 2}" text-anchor="middle" font-size="13" fill="#71717a">この期間はまだ記録がないで</text>`; $('lgd').innerHTML = ''; return; }
+    const mn = Math.min(...have), mx = Math.max(...have), r = mx - mn || mx * .1 || 1, lo = mn - r * .25, hi = mx + r * .2;
+    const x = i => L + cw * i + cw / 2, y = t => T + (H - T - B) * (1 - (t - lo) / (hi - lo));
+    const pts = v.map((t, i) => t == null ? null : [x(i), y(t)]).filter(Boolean);
+    if (pts.length > 1) o += `<polygon points="${pts[0][0]},${H - B} ${pts.map(p => p.join(',')).join(' ')} ${pts[pts.length - 1][0]},${H - B}" fill="#38bdf8" opacity=".1"/><polyline points="${pts.map(p => p.join(',')).join(' ')}" fill="none" stroke="#38bdf8" stroke-width="2.5" stroke-linejoin="round"/>`;
+    v.forEach((t, i) => { if (t == null) return; const c = ms[i] === cur, w = wdAt(ms[i]);
+      o += `<circle cx="${x(i)}" cy="${y(t)}" r="${c ? 5 : 3.5}" fill="${w ? RED : c ? '#f4f4f5' : '#38bdf8'}"/>`;
+      o += `<text x="${x(i)}" y="${y(t) - 10}" text-anchor="middle" font-size="10" fill="${c ? '#f4f4f5' : '#a1a1aa'}">${man(t).replace('万', '')}</text>`; });
+    ms.forEach((m, i) => o += lab(m, i));
+    $('lgd').innerHTML = `<span><i style="background:#38bdf8"></i>その月末の貯蓄ぜんぶ(万円)</span><span><i style="background:${RED}"></i>貯蓄から使った月</span>`;
+  }
+  s.setAttribute('viewBox', `0 0 ${W} ${H}`); s.innerHTML = o;
+}
+addEventListener('resize', () => { if (D) drawTrend(); });
 
-/* ---------- 入力画面(全部の口座をまとめて打つ) ---------- */
+/* ---------- 入力画面(金額を打つだけ) ---------- */
 let draft = null;
 const inp = () => $('inp');
-const fmtN = v => v ? (+v).toLocaleString('ja-JP') : '';
-function openInput() { draft = D.accounts.map(a => clone(itemsAt(cur, a))); renderInput(); inp().hidden = false; document.body.style.overflow = 'hidden'; inp().scrollTop = 0; }
+const fmtN = v => v == null || v === '' ? '' : (+v).toLocaleString('ja-JP');
+const numIn = (attrs, v, ph) => `<input class="f num" inputmode="numeric" placeholder="${ph == null ? '0' : esc(fmtN(ph))}" aria-label="金額" ${attrs} value="${fmtN(v)}">`;
+function openInput() {
+  draft = { amt: {}, memo: {}, add: {}, wd: clone(wdOf(cur)) };
+  D.accounts.forEach(a => { draft.add[a.id] = []; a.cats.forEach(c => { draft.amt[c.id] = ownAmt(cur, c); if (c.other) draft.memo[c.id] = memoOf(cur, c); }); });
+  renderInput(); inp().hidden = false; document.body.style.overflow = 'hidden'; inp().scrollTop = 0;
+}
 function closeInput() { inp().hidden = true; draft = null; document.body.style.overflow = ''; if (pending) { pending = false; render(); } }
-function restText(ai) { const r = (+D.accounts[ai].alloc || 0) - sum(draft[ai], x => x.v); return { r, t: r < 0 ? '足りてへん' : draft[ai].length ? '残り → 貯蓄へ' : 'ぜんぶ → 貯蓄へ' }; }
+const draftVal = c => draft.amt[c.id] != null ? draft.amt[c.id] : (c.other || c.active === false ? 0 : +c.plan || 0);
+function draftRest(a) { return (+a.alloc || 0) - sum(a.cats, draftVal) - sum(draft.add[a.id], x => x.v); }
+function restHTML(a) { const r = draftRest(a); return `<span>${r < 0 ? '足りてへん' : '残り → 貯蓄へ'}</span><span class="num">${yen(r)}</span>`; }
 function renderInput() {
+  const bopts = sel => [...D.savings.buckets.map(b => [b.id, b.n]), ['', 'まだ決めてない分']].map(([id, n]) => `<option value="${esc(id)}" ${id === sel ? 'selected' : ''}>${esc(n)}から</option>`).join('');
   inp().innerHTML = `<div class="ibar"><button data-i="close">やめる</button><b>${fm(cur)}の内訳</b><span></span></div><div class="iw">
-    <p class="inote">金額のとこをタップして打ってな。${D.accounts.some(a => !ownItems(cur, a)) ? '前の月と同じ数字が最初から入ってるで。' : ''}</p>
-    ${D.accounts.map((a, ai) => { const rt = restText(ai); return `<div class="iacc"><div class="iah"><span><i style="background:${SKINS[ai % SKINS.length][3]}"></i>${esc(a.name)}</span><small>入れる額 ${yen(a.alloc || 0)}</small></div>
-      ${draft[ai].map((x, j) => `<div class="ir"><input class="f" aria-label="項目" placeholder="項目" data-ai="${ai}" data-j="${j}" data-k="n" value="${esc(x.n)}"><input class="f num" aria-label="金額" placeholder="0" inputmode="numeric" data-ai="${ai}" data-j="${j}" data-k="v" value="${fmtN(x.v)}"><button class="x" data-i="del" data-ai="${ai}" data-j="${j}" aria-label="消す">✕</button></div>`).join('')}
-      <button class="iadd" data-i="add" data-ai="${ai}">＋ 項目を追加</button>
-      <div class="irest ${rt.r < 0 ? 'ng' : ''}" id="rest${ai}"><span>${rt.t}</span><span class="num">${yen(rt.r)}</span></div></div>`; }).join('')}
+    <p class="inote">実際にかかった金額を打ってな。<b>空のままの費目は、灰色の予定額で計算</b>するで。</p>
+    ${D.accounts.map((a, ai) => `<div class="iacc"><div class="iah"><span><i style="background:${ACC_COL[ai % ACC_COL.length]}"></i>${esc(a.name)}</span><small>入れる額 ${yen(a.alloc || 0)}</small></div>
+      ${a.cats.filter(c => c.active !== false && !c.other).map(c => `<div class="ic2"><div class="lb">${esc(c.n)}<small>予定 ${yen(c.plan || 0)}</small></div>${numIn(`data-c="${esc(c.id)}" data-a="${esc(a.id)}"`, draft.amt[c.id], c.plan || 0)}</div>`).join('')}
+      ${draft.add[a.id].map((x, j) => `<div class="ir"><input class="f" placeholder="新しい費目の名前" aria-label="新しい費目の名前" data-new="${esc(a.id)}" data-j="${j}" data-k="n" value="${esc(x.n)}">${numIn(`data-new="${esc(a.id)}" data-j="${j}" data-k="v" data-a="${esc(a.id)}"`, x.v)}<button class="x" data-i="delnew" data-a="${esc(a.id)}" data-j="${j}" aria-label="消す">✕</button></div>`).join('')}
+      ${a.cats.filter(c => c.other).map(c => `<div class="ic2"><div class="lb">その他</div>${numIn(`data-c="${esc(c.id)}" data-a="${esc(a.id)}"`, draft.amt[c.id])}</div><input class="f memo" placeholder="その他のメモ(例:冠婚祭)" aria-label="その他のメモ" data-memo="${esc(c.id)}" value="${esc(draft.memo[c.id])}">`).join('')}
+      <button class="iadd" data-i="addcat" data-a="${esc(a.id)}">＋ 費目を追加(マスタにも登録)</button>
+      <div class="irest" id="rest-${esc(a.id)}">${restHTML(a)}</div></div>`).join('')}
+    <div class="iacc wdi"><div class="iah"><span><i style="background:${RED}"></i>貯蓄から使った</span><small>この月に貯蓄から出したお金</small></div>
+      ${draft.wd.map((w, j) => `<div class="iw3"><input class="f" placeholder="何に(例:車検)" aria-label="何に使った" data-w="${j}" data-k="n" value="${esc(w.n)}">${numIn(`data-w="${j}" data-k="v"`, w.v)}<button class="x" data-i="delw" data-j="${j}" aria-label="消す">✕</button><select class="f sel" aria-label="どの貯蓄から" data-w="${j}" data-k="b">${bopts(w.b)}</select></div>`).join('')}
+      <button class="iadd" data-i="addw">＋ 貯蓄から使った分を追加</button></div>
     <div class="itotal" id="itotal"></div></div>
     <div class="isave"><button data-i="save">保存する</button></div>`;
   updTotal();
 }
 function updTotal() {
-  const sp = sum(draft, L => sum(L, x => x.v)), sv = (+D.income || 0) - sp;
-  $('itotal').innerHTML = `<span>${fm(cur)} 貯蓄に回せる</span><b class="num">${yen(sv)}</b>`;
+  const sp = sum(D.accounts.flatMap(a => a.cats), draftVal) + sum(Object.values(draft.add).flat(), x => x.v);
+  const sv = (+D.income || 0) - sp, w = sum(draft.wd, x => x.v);
+  $('itotal').innerHTML = `<div><span>${mm(cur)} 貯蓄に回せる</span><b class="num">${yen(sv)}</b></div>${w ? `<div class="red"><span>貯蓄から使った</span><b class="num">${yen(-w)}</b></div><div class="net"><span>貯蓄の増減</span><b class="num">${sv - w >= 0 ? '+' : ''}${yen(sv - w)}</b></div>` : ''}`;
 }
 document.addEventListener('input', e => {
-  const t = e.target; if (!draft || !t.dataset || t.dataset.ai == null) return;
-  const ai = +t.dataset.ai, j = +t.dataset.j, x = draft[ai][j]; if (!x) return;
-  if (t.dataset.k === 'n') x.n = t.value;
-  else { const d = t.value.replace(/[^\d]/g, ''); x.v = +d || 0; }
-  const rt = restText(ai), el = $('rest' + ai); el.className = 'irest' + (rt.r < 0 ? ' ng' : ''); el.innerHTML = `<span>${rt.t}</span><span class="num">${yen(rt.r)}</span>`;
+  const t = e.target, d = t.dataset || {}; if (!draft) return;
+  const num = () => +String(t.value).replace(/[^\d]/g, '') || 0;
+  if (d.c) draft.amt[d.c] = String(t.value).trim() === '' ? null : num();
+  else if (d.memo) { draft.memo[d.memo] = t.value; return; }
+  else if (d.new) { const x = draft.add[d.new][+d.j]; if (d.k === 'n') { x.n = t.value; return; } x.v = num(); }
+  else if (d.w != null) { const x = draft.wd[+d.w]; if (!x) return; if (d.k === 'v') x.v = num(); else x[d.k] = t.value; }
+  else return;
+  if (d.a) { const a = D.accounts.find(x => x.id === d.a), el = $('rest-' + d.a); if (a && el) { el.innerHTML = restHTML(a); el.classList.toggle('ng', draftRest(a) < 0); } }
   updTotal();
 });
-document.addEventListener('focusin', e => { const t = e.target; if (draft && t.dataset && t.dataset.k === 'v') { t.value = t.value.replace(/[^\d]/g, ''); } });
-document.addEventListener('focusout', e => { const t = e.target; if (draft && t.dataset && t.dataset.k === 'v') { t.value = fmtN(+t.value.replace(/[^\d]/g, '')); } });
+document.addEventListener('focusin', e => { const t = e.target; if (draft && t.classList && t.classList.contains('num') && t.tagName === 'INPUT') t.value = t.value.replace(/[^\d]/g, ''); });
+document.addEventListener('focusout', e => { const t = e.target; if (draft && t.classList && t.classList.contains('num') && t.tagName === 'INPUT') { const r = t.value.replace(/[^\d]/g, ''); t.value = r === '' ? '' : fmtN(+r); } });
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-i]'); if (!b || !draft) return; const d = b.dataset;
   if (d.i === 'close') closeInput();
-  else if (d.i === 'add') { draft[+d.ai].push({ id: uid(), n: '', v: 0 }); renderInput(); const L = inp().querySelectorAll(`input[data-ai="${d.ai}"][data-k="n"]`); L[L.length - 1].focus(); }
-  else if (d.i === 'del') { draft[+d.ai].splice(+d.j, 1); renderInput(); }
+  else if (d.i === 'addcat') { draft.add[d.a].push({ id: uid(), n: '', v: 0 }); renderInput(); const L = inp().querySelectorAll(`input[data-new="${d.a}"][data-k="n"]`); L[L.length - 1].focus(); }
+  else if (d.i === 'delnew') { draft.add[d.a].splice(+d.j, 1); renderInput(); }
+  else if (d.i === 'addw') { draft.wd.push({ id: uid(), n: '', v: 0, b: D.savings.buckets[0] ? D.savings.buckets[0].id : '' }); renderInput(); const L = inp().querySelectorAll('input[data-w][data-k="n"]'); L[L.length - 1].focus(); }
+  else if (d.i === 'delw') { draft.wd.splice(+d.j, 1); renderInput(); }
   else if (d.i === 'save') {
-    const m = D.months[cur] = D.months[cur] || { items: {} }; m.items = m.items || {};
-    D.accounts.forEach((a, ai) => { m.items[a.id] = draft[ai].filter(x => (x.n || '').trim() || x.v).map(x => ({ id: x.id || uid(), n: (x.n || '').trim() || '内訳', v: +x.v || 0 })); });
+    // 振り分け先の金額:前の記録を戻してから、新しい記録で引く
+    const bk = id => D.savings.buckets.find(x => x.id === id);
+    wdOf(cur).forEach(w => { const b = bk(w.b); if (b) b.v = (+b.v || 0) + (+w.v || 0); });
+    const wd = draft.wd.filter(w => (w.n || '').trim() || w.v).map(w => ({ id: w.id || uid(), n: (w.n || '').trim() || '出費', v: +w.v || 0, b: w.b || '' }));
+    wd.forEach(w => { const b = bk(w.b); if (b) b.v = (+b.v || 0) - w.v; });
+    D.accounts.forEach(a => draft.add[a.id].filter(x => (x.n || '').trim()).forEach(x => {
+      const ex = a.cats.find(c => c.n === x.n.trim() && !c.other);
+      if (ex) { ex.active = true; delete ex.offFrom; draft.amt[ex.id] = (draft.amt[ex.id] || 0) + (+x.v || 0); }
+      else { const o = a.cats.findIndex(c => c.other); a.cats.splice(o < 0 ? a.cats.length : o, 0, { id: x.id, n: x.n.trim(), plan: +x.v || 0, active: true }); draft.amt[x.id] = +x.v || 0; }
+    }));
+    const memo = {}; Object.entries(draft.memo).forEach(([k, v]) => { if ((v || '').trim()) memo[k] = v.trim(); });
+    const amt = {}; Object.entries(draft.amt).forEach(([k, v]) => { if (v != null) amt[k] = v; });
+    D.months[cur] = { amt, memo, wd };
     closeInput(); commit(); toast(fm(cur) + 'の内訳を保存したで');
   }
 });
-
-function catMap(m) {
-  const map = new Map();
-  D.accounts.forEach((a, i) => itemsAt(m, a).forEach(x => {
-    const k = (x.n || '内訳').trim(); const c = map.get(k) || { n: k, v: 0, col: SKINS[i % SKINS.length][3], from: new Set() };
-    c.v += +x.v || 0; c.from.add(a.name); map.set(k, c);
-  }));
-  return map;
-}
-function catsHTML() {
-  const now = catMap(cur), prev = catMap(addM(cur, -1)), list = [...now.values()];
-  const sv = toSavAt(cur); if (sv > 0) list.push({ n: '貯蓄へ', v: sv, pv: toSavAt(addM(cur, -1)), col: '#38bdf8', sv: 1, from: new Set() });
-  if (!list.length) return `<div class="empty">内訳を入れると、ここに使いみち別のグラフが出るで</div>`;
-  list.sort((a, b) => b.v - a.v);
-  const max = Math.max(...list.map(c => c.v), 1), inc = +D.income || 0;
-  return list.map(c => {
-    const pv = c.sv ? c.pv : (prev.get(c.n) || { v: 0 }).v, d = c.v - pv;
-    const df = d ? `<span class="diff ${d > 0 ? 'up' : 'dn'}">${d > 0 ? '▲' : '▼'}${man(Math.abs(d))}</span>` : '';
-    return `<div class="cat ${c.sv ? 'sv' : ''}"><div class="t"><span>${esc(c.n)}${c.from.size ? `<small>${esc([...c.from].join('・'))}</small>` : ''}</span><span class="num">${yen(c.v)}${df}${inc ? `<small>${Math.round(c.v / inc * 100)}%</small>` : ''}</span></div>
-    <div class="tr"><i style="width:${c.v / max * 100}%;background:${c.col}"></i></div></div>`;
-  }).join('');
-}
-function drawTrend() {
-  const s = $('trend'); if (!s) return; const W = s.clientWidth || 340, H = 210;
-  const ms = [-5, -4, -3, -2, -1, 0].map(k => addM(cur, k));
-  const T = 22, B = 26, L = 4, R = 4, cw = (W - L - R) / ms.length, bw = Math.min(30, cw * .5);
-  const lab = (m, i) => `<text x="${L + cw * i + cw / 2}" y="${H - 8}" text-anchor="middle" font-size="11" fill="${m === cur ? '#f4f4f5' : '#71717a'}" font-weight="${m === cur ? 600 : 400}">${+m.slice(5)}月</text>`;
-  let o = `<line x1="0" x2="${W}" y1="${H - B}" y2="${H - B}" stroke="#27272a"/>`;
-  if (trendTab === 'flow') {
-    const first = keys()[0] || cur;
-    const rows = ms.map(m => ({ m, none: m < first, sp: Math.max(spentAt(m), 0), sv: Math.max(toSavAt(m), 0) }));
-    const max = Math.max(...rows.filter(r => !r.none).map(r => r.sp + r.sv), 1), k = (H - T - B) / max;
-    rows.forEach((r, i) => {
-      if (r.none) { o += lab(r.m, i) + `<text x="${L + cw * i + cw / 2}" y="${H - B - 8}" text-anchor="middle" font-size="10" fill="#3f3f46">記録なし</text>`; return; }
-      const x = L + cw * i + (cw - bw) / 2, hs = r.sp * k, hv = r.sv * k, y0 = H - B;
-      const op = r.m === cur ? 1 : .55;
-      o += `<rect x="${x}" y="${y0 - hs}" width="${bw}" height="${Math.max(hs, 0)}" rx="4" fill="#52525b" opacity="${op}"/>`;
-      o += `<rect x="${x}" y="${y0 - hs - hv - (hv ? 2 : 0)}" width="${bw}" height="${Math.max(hv, 0)}" rx="4" fill="#38bdf8" opacity="${op}"/>`;
-      if (hv > 14) o += `<text x="${x + bw / 2}" y="${y0 - hs - hv / 2 + 2}" text-anchor="middle" font-size="10" fill="#082f49" font-weight="600">${man(r.sv).replace('万', '')}</text>`;
-      o += lab(r.m, i);
-    });
-    $('lgd').innerHTML = `<span><i style="background:#52525b"></i>使った</span><span><i style="background:#38bdf8"></i>貯蓄へ(数字は万円)</span>`;
-  } else {
-    const v = ms.map(savAt), have = v.filter(x => x != null);
-    if (!have.length) { s.innerHTML = o + `<text x="${W / 2}" y="${H / 2}" text-anchor="middle" font-size="13" fill="#71717a">この期間はまだ記録がないで</text>`; $('lgd').innerHTML = ''; return; }
-    const mn = Math.min(...have), mx = Math.max(...have), r = mx - mn || mx * .1 || 1, lo = mn - r * .25, hi = mx + r * .2;
-    const x = i => L + cw * i + cw / 2, y = t => T + (H - T - B) * (1 - (t - lo) / (hi - lo));
-    const pts = v.map((t, i) => t == null ? null : [x(i), y(t)]).filter(Boolean);
-    o += `<polygon points="${pts[0][0]},${H - B} ${pts.map(p => p.join(',')).join(' ')} ${pts[pts.length - 1][0]},${H - B}" fill="#38bdf8" opacity=".1"/>`;
-    o += `<polyline points="${pts.map(p => p.join(',')).join(' ')}" fill="none" stroke="#38bdf8" stroke-width="2.5" stroke-linejoin="round"/>`;
-    v.forEach((t, i) => { if (t == null) return; const c = ms[i] === cur;
-      o += `<circle cx="${x(i)}" cy="${y(t)}" r="${c ? 5 : 3.5}" fill="${c ? '#f4f4f5' : '#38bdf8'}"/>`;
-      o += `<text x="${x(i)}" y="${y(t) - 10}" text-anchor="middle" font-size="10" fill="${c ? '#f4f4f5' : '#a1a1aa'}">${man(t).replace('万', '')}</text>`; });
-    ms.forEach((m, i) => o += lab(m, i));
-    $('lgd').innerHTML = `<span><i style="background:#38bdf8"></i>その月末の貯蓄ぜんぶ(万円)</span>`;
-  }
-  s.setAttribute('viewBox', `0 0 ${W} ${H}`); s.innerHTML = o;
-}
-addEventListener('resize', () => { if (D) drawTrend(); });
 
 /* ---------- 下から出る編集シート ---------- */
 let sheetSave = null, sheetDel = null;
@@ -418,7 +514,7 @@ function openSheet({ title, fields, onSave, onDelete, delLabel }) {
     : f.html ? f.html : `<label>${esc(f.label)}<input name="${f.key}" type="text" value="${esc(f.value)}" placeholder="${esc(f.ph || '')}"></label>`).join('');
   $('shA').innerHTML = (onDelete ? `<button type="button" class="del" data-sh="del">${delLabel || '削除'}</button>` : '') + `<button type="button" data-close>${onSave ? 'やめる' : '閉じる'}</button>` + (onSave ? `<button class="pri" type="submit">OK</button>` : '');
   sheetSave = onSave; sheetDel = onDelete; $('sheet').hidden = false;
-  const first = $('shF').querySelector('input'); if (first) setTimeout(() => first.focus(), 260);
+  const first = $('shF').querySelector('input:not([type=hidden])'); if (first && onSave) setTimeout(() => first.focus(), 260);
 }
 function closeSheet() { $('sheet').hidden = true; sheetSave = sheetDel = null; if (pending) { pending = false; render(); } }
 $('shF').addEventListener('input', e => {
@@ -431,21 +527,36 @@ $('sheetForm').addEventListener('submit', e => {
   const fn = sheetSave; closeSheet(); if (fn) { fn(v); commit(); }
 });
 $('sheet').addEventListener('click', e => {
+  const off = e.target.closest('[data-deact]');
+  if (off) { const row = off.closest('.cmr'); row.outerHTML = `<input type="hidden" name="off:${esc(off.dataset.deact)}" value="1">`; return; }
+  if (e.target.closest('[data-newcat]')) { const box = $('cmnew'), id = uid(); box.insertAdjacentHTML('beforeend', `<div class="cmr"><input name="new:${id}" placeholder="新しい費目"><input name="newplan:${id}" inputmode="numeric" placeholder="予定額"><span></span></div>`); box.lastElementChild.querySelector('input').focus(); return; }
   if (e.target.closest('[data-close]')) closeSheet();
   else if (e.target.closest('[data-sh="del"]')) { const fn = sheetDel; closeSheet(); if (fn) fn(); }
 });
 
 function editCard(id) {
-  if (id === 'sav') return openSheet({ title: fm(cur) + '末の貯蓄ぜんぶ', fields: [{ html: `<p style="color:var(--sub);margin:0 0 12px;font-size:13px">実際の残高に合わせたいときに直してな。この月から先は、この額に毎月の「貯蓄へ」が足されていくで。</p>` }, { key: 'v', label: 'いまの貯蓄の合計', yen: 1, value: savAt(cur) ?? D.savings.start.v }], onSave: v => D.savings.start = { m: cur, v: v.v } });
+  if (id === 'sav') return openSheet({ title: mm(cur) + '末の貯蓄ぜんぶ', fields: [{ html: `<p style="color:var(--sub);margin:0 0 12px;font-size:13px">実際の残高に合わせたいときに直してな。この月から先は、この額に毎月の「貯蓄へ」が足されて、「貯蓄から使った」分が引かれていくで。</p>` }, { key: 'v', label: 'いまの貯蓄の合計', yen: 1, value: savAt(cur) ?? D.savings.start.v }], onSave: v => D.savings.start = { m: cur, v: v.v } });
   const a = D.accounts.find(x => x.id === id);
-  openSheet({ title: '口座', fields: [{ key: 'n', label: '口座の名前', value: a.name }, { key: 'r', label: '使いみち', value: a.role || '', ph: '例:生活費' }, { key: 'v', label: '毎月入れる額', yen: 1, value: a.alloc || 0 }],
-    onSave: v => { a.name = v.n || '口座'; a.role = v.r; a.alloc = v.v; },
+  const cats = a.cats.filter(c => c.active !== false && !c.other);
+  openSheet({ title: '口座と費目マスタ', fields: [
+      { key: 'n', label: '口座の名前', value: a.name }, { key: 'r', label: '使いみち', value: a.role || '', ph: '例:生活費' }, { key: 'v', label: '毎月入れる額', yen: 1, value: a.alloc || 0 },
+      { html: `<div class="cm"><div class="cmh">費目マスタ</div><div class="cmr cmh2"><span>費目</span><span>毎月の予定額</span><span></span></div>${cats.map(c => `<div class="cmr"><input name="cat:${esc(c.id)}" value="${esc(c.n)}" aria-label="費目の名前"><input name="plan:${esc(c.id)}" inputmode="numeric" value="${fmtN(c.plan || 0)}" aria-label="予定額"><button type="button" class="x" data-deact="${esc(c.id)}" aria-label="${esc(c.n)}を外す">✕</button></div>`).join('')}<div id="cmnew"></div><button type="button" class="iadd" data-newcat>＋ 費目を追加</button><p class="cmn">予定額は毎月の入力で空のままにした時に使われる。名前を変えても過去の記録はそのままつながるで。✕で外しても過去の記録は残る。「その他」は固定で入ってる。</p></div>` }],
+    onSave: v => {
+      a.name = v.n || '口座'; a.role = v.r; a.alloc = v.v;
+      Object.entries(v).forEach(([k, val]) => {
+        if (k.startsWith('cat:')) { const c = a.cats.find(x => x.id === k.slice(4)); if (c && val) c.n = val; }
+        else if (k.startsWith('plan:')) { const c = a.cats.find(x => x.id === k.slice(5)); if (c) c.plan = +val || 0; }
+        else if (k.startsWith('off:')) { const c = a.cats.find(x => x.id === k.slice(4)); if (c) { c.active = false; c.offFrom = cur; } }
+        else if (k.startsWith('new:') && val) { const o = a.cats.findIndex(c => c.other); a.cats.splice(o < 0 ? a.cats.length : o, 0, { id: k.slice(4), n: val, plan: +v['newplan:' + k.slice(4)] || 0, active: true }); }
+      });
+    },
     onDelete: () => { D.accounts = D.accounts.filter(x => x !== a); commit(); } });
 }
 app.addEventListener('click', e => {
   if (e.target.closest('.acc .it, .acc .rest')) return openInput();
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
   if (d.acct) return editCard(d.acct);
+  if (d.cat) return catTrend(d.cat);
   if (d.act === 'input') return openInput();
   if (d.ed === 'savtotal') return editCard('sav');
   if (d.act === 'login') return login();
@@ -454,11 +565,10 @@ app.addEventListener('click', e => {
   if (d.tab) { trendTab = d.tab; for (const x of app.querySelectorAll('[data-tab]')) x.setAttribute('aria-pressed', x.dataset.tab === trendTab); drawTrend(); return; }
   if (d.act === 'menu') return openSheet({ title: demo ? 'お試しモード' : 'アカウント', fields: [{ html: `<p style="color:var(--sub);margin:0 0 14px">${demo ? 'firebase-config.js を設定すると、ログインして夫婦で共有できるようになるで。' : esc(user.email)}</p>` }], onSave: null, onDelete: demo ? null : () => logout(), delLabel: 'ログアウト' });
   if (d.ed === 'income') openSheet({ title: '毎月の家のお金', fields: [{ key: 'v', label: '金額', yen: 1, value: D.income || 0 }], onSave: v => D.income = v.v });
-  if (d.ed === 'bucket') { const x = D.savings.buckets.find(i => i.id === d.b); openSheet({ title: '貯蓄の振り分け', fields: [{ key: 'n', label: '目的', value: x.n }, { key: 'bank', label: '置いてる口座', value: x.bank, ph: '例:AA銀行' }, { key: 'v', label: '金額', yen: 1, value: x.v || 0 }], onSave: v => { x.n = v.n || '目的'; x.bank = v.bank; x.v = v.v; }, onDelete: () => { D.savings.buckets = D.savings.buckets.filter(i => i !== x); commit(); } }); }
-  if (d.add === 'acct') openSheet({ title: '口座を追加', fields: [{ key: 'n', label: '口座の名前', value: '', ph: '例:D銀行' }, { key: 'r', label: '使いみち', value: '', ph: '例:子ども' }, { key: 'v', label: '毎月入れる額', yen: 1, value: '' }], onSave: v => { const id = uid(); D.accounts.push({ id, name: v.n || '口座', role: v.r, alloc: v.v }); } });
+  if (d.ed === 'bucket') { const x = D.savings.buckets.find(i => i.id === d.b); openSheet({ title: '貯蓄の振り分け', fields: [{ key: 'n', label: '目的', value: x.n }, { key: 'bank', label: '置いてる口座', value: x.bank, ph: '例:AA銀行' }, { key: 'v', label: 'いまの金額', yen: 1, value: x.v || 0 }], onSave: v => { x.n = v.n || '目的'; x.bank = v.bank; x.v = v.v; }, onDelete: () => { D.savings.buckets = D.savings.buckets.filter(i => i !== x); commit(); } }); }
+  if (d.add === 'acct') openSheet({ title: '口座を追加', fields: [{ key: 'n', label: '口座の名前', value: '', ph: '例:D銀行' }, { key: 'r', label: '使いみち', value: '', ph: '例:子ども' }, { key: 'v', label: '毎月入れる額', yen: 1, value: '' }], onSave: v => { const id = uid(); D.accounts.push({ id, name: v.n || '口座', role: v.r, alloc: v.v, cats: [{ id: id + '_o', n: 'その他', other: true, active: true }] }); } });
   if (d.add === 'bucket') openSheet({ title: '振り分け先を追加', fields: [{ key: 'n', label: '目的', value: '', ph: '例:旅行' }, { key: 'bank', label: '置いてる口座', value: '', ph: '例:AC銀行' }, { key: 'v', label: '金額', yen: 1, value: '' }], onSave: v => D.savings.buckets.push({ id: uid(), n: v.n || '目的', bank: v.bank, v: v.v }) });
 });
-app.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset && e.target.dataset.card) { e.preventDefault(); e.target.click(); } });
 
 /* ---------- 保存・同期 ---------- */
 async function commit() {
@@ -498,7 +608,9 @@ async function start() {
     phase = 'loading'; render();
     unsub = fs.onSnapshot(fb.ref, snap => {
       if (!snap.exists()) { D = normalize(sample()); phase = 'ready'; commit(); return; }
-      D = normalize(snap.data()); phase = 'ready';
+      const raw = snap.data(), wasLegacy = !raw.accounts || raw.accounts.some(a => !a.cats || a.cats.some(c => c.plan == null)) || Object.values(raw.months || {}).some(m => m.items);
+      D = normalize(raw); phase = 'ready';
+      if (wasLegacy) { commit(); return; } // 移し替えたら保存しとく
       if (!$('sheet').hidden || !inp().hidden) pending = true; else render();
     }, err => { if (err.code === 'permission-denied') denied = true; else toast('読み込めへんかった:' + err.code); phase = 'ready'; render(); });
   });

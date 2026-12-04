@@ -216,12 +216,45 @@ button.cat{display:block;width:100%;text-align:left}
 .cmh2{font-size:11px;color:var(--mute);margin-bottom:2px}.cmh2 span:nth-child(2){text-align:right}
 .cmn{font-size:12px;color:var(--mute);margin:6px 0 10px}
 .sheet form{max-height:88vh;overflow-y:auto}
+
+.mh{font-size:13px;color:var(--sub);font-weight:600;margin:18px 4px 8px}
+.f.big{font-size:22px;height:54px;width:100%;border-radius:12px;border:1px solid #2a2a2f;background:#0c0c0e;color:var(--ink);padding:0 14px;text-align:right;font-variant-numeric:tabular-nums}
+.msum{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:13px;color:var(--sub);padding:10px 2px 2px}
+.msum b{color:var(--ink)}.msum .ng{color:var(--warn)}
+.mah{display:flex;justify-content:space-between;align-items:center;padding:0 2px 8px;font-size:13px;color:var(--mute)}
+.mah span:first-child{display:flex;align-items:center;gap:8px}.mah i{width:10px;height:10px;border-radius:3px}
+.mord{display:flex;gap:4px}.mord button{min-width:36px;height:34px;border-radius:8px;background:#1f1f23;color:var(--sub);text-align:center;padding:0 10px;font-size:13px}
+.mord button:disabled{opacity:.3}.mord .del{color:var(--warn)}
+.mg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mg label,.ml{display:block;font-size:11px;color:var(--mute)}
+.mg .f,.ml .f,.mbr .f{font:inherit;font-size:16px;height:46px;border-radius:10px;border:1px solid #2a2a2f;background:#0c0c0e;color:var(--ink);padding:0 12px;width:100%;margin-top:4px}
+.mbr .f{margin:0}
+.ml{margin:8px 0 12px}.ml .f{text-align:right;font-variant-numeric:tabular-nums}
+.mch{display:grid;grid-template-columns:1fr 118px 36px;gap:6px;font-size:11px;color:var(--mute);padding:0 2px 4px;border-top:1px solid #232327;padding-top:10px}
+.mch span:nth-child(2){text-align:right}
+.mch.mb{grid-template-columns:1fr 1fr 96px 36px;border:0;padding-top:0}
+.mbr{display:grid;grid-template-columns:1fr 1fr 96px 36px;gap:6px;margin-bottom:8px;align-items:center}
+.mbr .f.num{text-align:right;font-variant-numeric:tabular-nums}
+.moff{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px;color:var(--mute);padding:4px 2px 8px}
+.moff button{font-size:12px;color:var(--sub);border:1px solid #2e2e33;border-radius:99px;padding:4px 10px}
+.mbig{border:1px dashed #2e2e33;border-radius:14px;min-height:50px;text-align:center;margin-bottom:6px}
+.macc{display:flex;justify-content:space-between;align-items:center;font-size:14px;color:var(--sub)}
+.macc button{color:var(--warn);min-height:40px;padding:0 6px}
+.irest .ng{color:var(--warn)}
+@media(max-width:380px){.mbr{grid-template-columns:1fr 1fr 36px}.mbr .f.num{grid-column:1/3}.mch.mb{display:none}}
+
+.menu{display:flex;flex-direction:column;gap:8px;margin-bottom:6px}
+.menu button{display:grid;grid-template-columns:1fr auto;grid-template-rows:auto auto;column-gap:10px;background:#1c1c20;border-radius:14px;padding:12px 14px;text-align:left}
+.menu b{font-weight:600;font-size:16px}.menu small{grid-column:1;font-size:12px;color:var(--mute)}
+.menu span{grid-row:1/3;grid-column:2;align-self:center;color:var(--mute);font-size:20px}
+.menu button[data-go=logout] b{color:var(--warn)}
 </style>
 </head>
 <body>
 <div id="app"></div>
 <div id="sheet" class="sheet" hidden><div class="bg" data-close></div><form id="sheetForm" autocomplete="off"><h3 id="shT"></h3><div id="shF"></div><div class="acts" id="shA"></div></form></div>
 <div id="inp" class="inp" hidden></div>
+<div id="mst" class="inp" hidden></div>
 <div id="toast" class="toast" hidden></div>
 <script type="module">
 import { FIREBASE_CONFIG, ALLOWED_EMAILS } from './firebase-config.js';
@@ -339,7 +372,7 @@ function render() {
   if (!user && !demo) { app.innerHTML = `<div class="center"><img src="icon-192.png" alt=""><h1 style="margin:0;font-size:26px;font-weight:600">家のお金</h1><p style="color:var(--mute);margin:0">夫婦で見るお金の振り分け</p><button class="btn" data-act="login">Googleでログイン</button>${loginHelp ? `<p style="color:var(--warn);font-size:14px;margin:0">この画面ではログインできへんみたい。<br>アドレスをコピーして <b>Safari</b> で開いてな。</p>` : ''}<p style="color:var(--mute);font-size:12px;margin:8px 0 0">iPhoneはSafariで開いてログイン → 共有ボタン →「ホーム画面に追加」</p></div>`; return; }
   if (denied) { app.innerHTML = `<div class="center"><img src="icon-192.png" alt=""><p>${esc(user.email)} では使えへんみたい。<br>登録したアカウントでログインしてな。</p><button class="btn ghost" data-act="logout">ログアウト</button></div>`; return; }
   const inc = +D.income || 0, sp = spentAt(cur), sv = toSavAt(cur), lo = loose(), W = wdOf(cur), wd = wdAt(cur);
-  let h = `<div class="wrap"><div class="hd"><b>家のお金</b><div class="mn"><button data-act="prev" aria-label="前の月">‹</button><span>${fm(cur)}</span><button data-act="next" aria-label="次の月">›</button><button class="ic" data-act="menu" aria-label="メニュー">⋯</button></div></div>`;
+  let h = `<div class="wrap"><div class="hd"><b>家のお金</b><div class="mn"><button data-act="prev" aria-label="前の月">‹</button><span>${fm(cur)}</span><button data-act="next" aria-label="次の月">›</button><button class="ic" data-act="menu" aria-label="メニュー">☰</button></div></div>`;
   if (demo) h += `<div class="demo">お試しモード(Firebase未設定)。書き換えても保存はされへんで。</div>`;
   h += `<div class="hero"><div class="l">${cur === NOW ? '今月' : fm(cur)} 貯蓄に回せる${cur > NOW ? '<span class="tag plan">予定</span>' : ''}</div><div class="v num ${sv < 0 ? 'ng' : ''}">${yen(sv)}</div>
     <div class="s">${man(inc)}のうち 使うのは ${man(sp)}${!ownMonth(cur) ? ' ・ まだ予定の金額で計算中' : ''}</div></div>`;
@@ -365,7 +398,7 @@ function render() {
   h += `<div class="sec"><span>月別の推移</span><small>${fm(addM(cur, -5))}〜${fm(cur)}</small></div>
     <div class="trend"><div class="tabs"><button data-tab="flow" aria-pressed="${trendTab === 'flow'}">使う・貯蓄へ</button><button data-tab="sav" aria-pressed="${trendTab === 'sav'}">貯蓄ぜんぶ</button></div><svg id="trend" role="img" aria-label="月ごとの推移"></svg><div class="lgd" id="lgd"></div></div>
     <div class="sec"><span>費目別</span><small>${fm(cur)}・先月との差</small></div><div class="cats">${catsHTML()}</div>
-    <p class="hint">費目をタップするとその費目の推移、口座の名前をタップで口座と費目マスタの設定</p>`;
+    <p class="hint">費目をタップするとその費目の推移。口座・費目・予定額の変更は右上の☰ →「マスタ管理」から</p>`;
   const up = D.updatedAt && D.updatedAt.toDate ? D.updatedAt.toDate() : null;
   if (up) h += `<p class="hint">最終更新 ${up.getMonth() + 1}/${up.getDate()} ${String(up.getHours()).padStart(2, '0')}:${String(up.getMinutes()).padStart(2, '0')}${D.updatedBy ? ' ・ ' + esc(D.updatedBy) : ''}</p>`;
   h += `</div><button class="fab" data-act="input">✎ ${mm(cur)}の内訳を入力する</button>`;
@@ -478,7 +511,6 @@ document.addEventListener('input', e => {
   if (d.a) { const a = D.accounts.find(x => x.id === d.a), el = $('rest-' + d.a); if (a && el) { el.innerHTML = restHTML(a); el.classList.toggle('ng', draftRest(a) < 0); } }
   updTotal();
 });
-document.addEventListener('focusin', e => { const t = e.target; if (draft && t.classList && t.classList.contains('num') && t.tagName === 'INPUT') t.value = t.value.replace(/[^\d]/g, ''); });
 document.addEventListener('focusout', e => { const t = e.target; if (draft && t.classList && t.classList.contains('num') && t.tagName === 'INPUT') { const r = t.value.replace(/[^\d]/g, ''); t.value = r === '' ? '' : fmtN(+r); } });
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-i]'); if (!b || !draft) return; const d = b.dataset;
@@ -505,6 +537,82 @@ document.addEventListener('click', e => {
   }
 });
 
+
+/* ---------- マスタ管理画面 ---------- */
+let mdraft = null, delArm = null;
+const mst = () => $('mst');
+function openMaster(focusId) {
+  mdraft = { income: +D.income || 0, accounts: clone(D.accounts), buckets: clone(D.savings.buckets) }; delArm = null;
+  renderMaster(); mst().hidden = false; document.body.style.overflow = 'hidden'; mst().scrollTop = 0;
+  if (focusId) setTimeout(() => { const el = $('ma-' + focusId); if (el) el.scrollIntoView({ block: 'start' }); }, 30);
+}
+function closeMaster() { mst().hidden = true; mdraft = null; document.body.style.overflow = ''; if (pending) { pending = false; render(); } }
+const mPlanRest = a => (+a.alloc || 0) - sum(a.cats.filter(c => c.active !== false && !c.other), c => c.plan);
+function mSumHTML() {
+  const tot = sum(mdraft.accounts, a => a.alloc), d = mdraft.income - tot;
+  return `<span>口座に入れる合計 <b class="num">${yen(tot)}</b></span><span class="${d < 0 ? 'ng' : ''}">${d === 0 ? 'ぴったり' : d > 0 ? `${yen(d)} 余り(→貯蓄へ)` : `${yen(-d)} 足りへん`}</span>`;
+}
+function mRestHTML(a) { const r = mPlanRest(a); return `<span>予定どおりなら</span><span class="num ${r < 0 ? 'ng' : ''}">${r < 0 ? '足りへん ' : '残り → 貯蓄へ '}${yen(r)}</span>`; }
+function renderMaster() {
+  const A = mdraft.accounts;
+  mst().innerHTML = `<div class="ibar"><button data-m="close">やめる</button><b>マスタ管理</b><span></span></div><div class="iw">
+    <div class="mh">毎月の家のお金</div>
+    <div class="iacc"><input class="f num big" inputmode="numeric" aria-label="毎月の家のお金" data-mf="income" value="${fmtN(mdraft.income)}"><div class="msum" id="msum">${mSumHTML()}</div></div>
+    <div class="mh">口座と費目</div>
+    ${A.map((a, ai) => `<div class="iacc" id="ma-${esc(a.id)}">
+      <div class="mah"><span><i style="background:${ACC_COL[ai % ACC_COL.length]}"></i>口座 ${ai + 1}</span><span class="mord"><button data-m="up" data-ai="${ai}" aria-label="上へ" ${ai ? '' : 'disabled'}>↑</button><button data-m="down" data-ai="${ai}" aria-label="下へ" ${ai < A.length - 1 ? '' : 'disabled'}>↓</button><button class="del" data-m="delacc" data-ai="${ai}">${delArm === a.id ? 'もう一回押したら削除' : '削除'}</button></span></div>
+      <div class="mg"><label>口座の名前<input class="f" data-ma="${ai}" data-mk="name" value="${esc(a.name)}"></label><label>使いみち<input class="f" data-ma="${ai}" data-mk="role" value="${esc(a.role || '')}" placeholder="例:生活費"></label></div>
+      <label class="ml">毎月入れる額<input class="f num" inputmode="numeric" data-ma="${ai}" data-mk="alloc" value="${fmtN(a.alloc || 0)}"></label>
+      <div class="mch"><span>費目</span><span>毎月の予定額</span><span></span></div>
+      ${a.cats.filter(c => c.active !== false && !c.other).map(c => `<div class="ic2"><input class="f" aria-label="費目の名前" data-mc="${esc(c.id)}" data-ai="${ai}" data-mk="n" value="${esc(c.n)}"><input class="f num" inputmode="numeric" aria-label="予定額" data-mc="${esc(c.id)}" data-ai="${ai}" data-mk="plan" value="${fmtN(c.plan || 0)}"><button class="x" data-m="deact" data-ai="${ai}" data-c="${esc(c.id)}" aria-label="${esc(c.n)}を外す">✕</button></div>`).join('')}
+      <div class="ic2"><div class="lb">その他<small>臨時の出費用(固定)</small></div><div></div><div></div></div>
+      <button class="iadd" data-m="addcat" data-ai="${ai}">＋ 費目を追加</button>
+      ${a.cats.some(c => c.active === false && !c.other) ? `<div class="moff"><span>外した費目:</span>${a.cats.filter(c => c.active === false && !c.other).map(c => `<button data-m="react" data-ai="${ai}" data-c="${esc(c.id)}">${esc(c.n)} ↩︎</button>`).join('')}</div>` : ''}
+      <div class="irest" id="mr-${ai}">${mRestHTML(a)}</div></div>`).join('')}
+    <button class="iadd mbig" data-m="addacc">＋ 口座を追加</button>
+    <div class="mh">貯蓄の振り分け先</div>
+    <div class="iacc">
+      <div class="mch mb"><span>目的</span><span>置いてる口座</span><span>いまの金額</span><span></span></div>
+      ${mdraft.buckets.map((b, j) => `<div class="mbr"><input class="f" aria-label="目的" data-mb="${j}" data-mk="n" value="${esc(b.n)}"><input class="f" aria-label="置いてる口座" data-mb="${j}" data-mk="bank" value="${esc(b.bank || '')}" placeholder="例:AA銀行"><input class="f num" inputmode="numeric" aria-label="金額" data-mb="${j}" data-mk="v" value="${fmtN(b.v || 0)}"><button class="x" data-m="delb" data-j="${j}" aria-label="消す">✕</button></div>`).join('')}
+      <button class="iadd" data-m="addb">＋ 振り分け先を追加</button></div>
+    <div class="mh">アカウント</div>
+    <div class="iacc macc"><span>${demo ? 'お試しモード' : esc(user && user.email)}</span>${demo ? '' : '<button data-m="logout">ログアウト</button>'}</div>
+    <p class="inote">費目の名前を変えても過去の記録はそのままつながるで。✕で外しても過去の記録は残る(↩︎で戻せる)。</p></div>
+    <div class="isave"><button data-m="save">保存する</button></div>`;
+}
+document.addEventListener('input', e => {
+  const t = e.target, d = t.dataset || {}; if (!mdraft) return;
+  const num = () => +String(t.value).replace(/[^\d]/g, '') || 0;
+  if (d.mf === 'income') mdraft.income = num();
+  else if (d.ma != null) { const a = mdraft.accounts[+d.ma]; a[d.mk] = d.mk === 'alloc' ? num() : t.value; if (d.mk === 'alloc') $('mr-' + d.ma).innerHTML = mRestHTML(a); }
+  else if (d.mc) { const a = mdraft.accounts[+d.ai], c = a.cats.find(x => x.id === d.mc); if (!c) return; if (d.mk === 'plan') { c.plan = num(); $('mr-' + d.ai).innerHTML = mRestHTML(a); } else c.n = t.value; }
+  else if (d.mb != null) { const b = mdraft.buckets[+d.mb]; b[d.mk] = d.mk === 'v' ? num() : t.value; }
+  else return;
+  $('msum').innerHTML = mSumHTML();
+});
+document.addEventListener('focusout', e => { const t = e.target; if (mdraft && t.closest && t.closest('#mst') && t.classList.contains('num')) { const r = t.value.replace(/[^\d]/g, ''); t.value = fmtN(+r || 0); } });
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-m]'); if (!b || !mdraft) return; const d = b.dataset, A = mdraft.accounts, ai = +d.ai;
+  if (d.m !== 'delacc') delArm = null;
+  if (d.m === 'close') return closeMaster();
+  if (d.m === 'logout') { closeMaster(); return logout(); }
+  if (d.m === 'up' && ai > 0) [A[ai - 1], A[ai]] = [A[ai], A[ai - 1]];
+  else if (d.m === 'down' && ai < A.length - 1) [A[ai + 1], A[ai]] = [A[ai], A[ai + 1]];
+  else if (d.m === 'delacc') { if (delArm === A[ai].id) { A.splice(ai, 1); delArm = null; } else delArm = A[ai].id; }
+  else if (d.m === 'addacc') { const id = uid(); A.push({ id, name: '', role: '', alloc: 0, cats: [{ id: id + '_o', n: 'その他', other: true, active: true, plan: 0 }] }); renderMaster(); const el = $('ma-' + id); el.scrollIntoView({ block: 'start' }); el.querySelector('input').focus(); return; }
+  else if (d.m === 'addcat') { const a = A[ai], o = a.cats.findIndex(c => c.other), id = uid(); a.cats.splice(o < 0 ? a.cats.length : o, 0, { id, n: '', plan: 0, active: true }); renderMaster(); const el = mst().querySelector(`input[data-mc="${id}"]`); el.focus(); return; }
+  else if (d.m === 'deact') { const c = A[ai].cats.find(x => x.id === d.c); if (!c.n.trim() && !(+c.plan)) A[ai].cats = A[ai].cats.filter(x => x !== c); else { c.active = false; c.offFrom = cur; } }
+  else if (d.m === 'react') { const c = A[ai].cats.find(x => x.id === d.c); c.active = true; delete c.offFrom; }
+  else if (d.m === 'addb') { mdraft.buckets.push({ id: uid(), n: '', bank: '', v: 0 }); renderMaster(); const L = mst().querySelectorAll('input[data-mb][data-mk="n"]'); L[L.length - 1].focus(); return; }
+  else if (d.m === 'delb') mdraft.buckets.splice(+d.j, 1);
+  else if (d.m === 'save') {
+    mdraft.accounts.forEach(a => { a.name = (a.name || '').trim() || '口座'; a.cats = a.cats.filter(c => c.other || (c.n || '').trim() || +c.plan || keys().some(k => ownAmt(k, c) != null)); a.cats.forEach(c => { if (!c.other) c.n = (c.n || '').trim() || '費目'; }); });
+    D.income = mdraft.income; D.accounts = mdraft.accounts; D.savings.buckets = mdraft.buckets.filter(b => (b.n || '').trim() || b.v).map(b => ({ ...b, n: (b.n || '').trim() || '目的' }));
+    closeMaster(); commit(); toast('マスタを保存したで'); return;
+  }
+  const y = mst().scrollTop; renderMaster(); mst().scrollTop = y;
+});
+
 /* ---------- 下から出る編集シート ---------- */
 let sheetSave = null, sheetDel = null;
 function openSheet({ title, fields, onSave, onDelete, delLabel }) {
@@ -527,6 +635,8 @@ $('sheetForm').addEventListener('submit', e => {
   const fn = sheetSave; closeSheet(); if (fn) { fn(v); commit(); }
 });
 $('sheet').addEventListener('click', e => {
+  const go = e.target.closest('[data-go]');
+  if (go) { closeSheet(); if (go.dataset.go === 'master') openMaster(); else if (go.dataset.go === 'input') openInput(); else logout(); return; }
   const off = e.target.closest('[data-deact]');
   if (off) { const row = off.closest('.cmr'); row.outerHTML = `<input type="hidden" name="off:${esc(off.dataset.deact)}" value="1">`; return; }
   if (e.target.closest('[data-newcat]')) { const box = $('cmnew'), id = uid(); box.insertAdjacentHTML('beforeend', `<div class="cmr"><input name="new:${id}" placeholder="新しい費目"><input name="newplan:${id}" inputmode="numeric" placeholder="予定額"><span></span></div>`); box.lastElementChild.querySelector('input').focus(); return; }
@@ -555,7 +665,8 @@ function editCard(id) {
 app.addEventListener('click', e => {
   if (e.target.closest('.acc .it, .acc .rest')) return openInput();
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
-  if (d.acct) return editCard(d.acct);
+  if (d.acct) return openMaster(d.acct);
+  if (d.act === 'master') return openMaster();
   if (d.cat) return catTrend(d.cat);
   if (d.act === 'input') return openInput();
   if (d.ed === 'savtotal') return editCard('sav');
@@ -563,7 +674,7 @@ app.addEventListener('click', e => {
   if (d.act === 'logout') return logout();
   if (d.act === 'prev' || d.act === 'next') { cur = addM(cur, d.act === 'prev' ? -1 : 1); render(); return; }
   if (d.tab) { trendTab = d.tab; for (const x of app.querySelectorAll('[data-tab]')) x.setAttribute('aria-pressed', x.dataset.tab === trendTab); drawTrend(); return; }
-  if (d.act === 'menu') return openSheet({ title: demo ? 'お試しモード' : 'アカウント', fields: [{ html: `<p style="color:var(--sub);margin:0 0 14px">${demo ? 'firebase-config.js を設定すると、ログインして夫婦で共有できるようになるで。' : esc(user.email)}</p>` }], onSave: null, onDelete: demo ? null : () => logout(), delLabel: 'ログアウト' });
+  if (d.act === 'menu') return openSheet({ title: 'メニュー', onSave: null, fields: [{ html: `<div class="menu"><button type="button" data-go="master"><b>マスタ管理</b><small>家のお金・口座・費目・予定額・貯蓄の振り分け先</small><span>›</span></button><button type="button" data-go="input"><b>${mm(cur)}の内訳を入力</b><small>実際の金額・その他・貯蓄から使った分</small><span>›</span></button>${demo ? '' : `<button type="button" data-go="logout"><b>ログアウト</b><small>${esc(user.email)}</small><span>›</span></button>`}</div>` }] });
   if (d.ed === 'income') openSheet({ title: '毎月の家のお金', fields: [{ key: 'v', label: '金額', yen: 1, value: D.income || 0 }], onSave: v => D.income = v.v });
   if (d.ed === 'bucket') { const x = D.savings.buckets.find(i => i.id === d.b); openSheet({ title: '貯蓄の振り分け', fields: [{ key: 'n', label: '目的', value: x.n }, { key: 'bank', label: '置いてる口座', value: x.bank, ph: '例:AA銀行' }, { key: 'v', label: 'いまの金額', yen: 1, value: x.v || 0 }], onSave: v => { x.n = v.n || '目的'; x.bank = v.bank; x.v = v.v; }, onDelete: () => { D.savings.buckets = D.savings.buckets.filter(i => i !== x); commit(); } }); }
   if (d.add === 'acct') openSheet({ title: '口座を追加', fields: [{ key: 'n', label: '口座の名前', value: '', ph: '例:D銀行' }, { key: 'r', label: '使いみち', value: '', ph: '例:子ども' }, { key: 'v', label: '毎月入れる額', yen: 1, value: '' }], onSave: v => { const id = uid(); D.accounts.push({ id, name: v.n || '口座', role: v.r, alloc: v.v, cats: [{ id: id + '_o', n: 'その他', other: true, active: true }] }); } });
@@ -611,7 +722,7 @@ async function start() {
       const raw = snap.data(), wasLegacy = !raw.accounts || raw.accounts.some(a => !a.cats || a.cats.some(c => c.plan == null)) || Object.values(raw.months || {}).some(m => m.items);
       D = normalize(raw); phase = 'ready';
       if (wasLegacy) { commit(); return; } // 移し替えたら保存しとく
-      if (!$('sheet').hidden || !inp().hidden) pending = true; else render();
+      if (!$('sheet').hidden || !inp().hidden || !mst().hidden) pending = true; else render();
     }, err => { if (err.code === 'permission-denied') denied = true; else toast('読み込めへんかった:' + err.code); phase = 'ready'; render(); });
   });
 }

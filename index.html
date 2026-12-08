@@ -538,7 +538,7 @@ button,input,select{font-family:inherit;}
   <div class="modal">
     <div class="modal-handle"></div>
     <button class="modal-close" id="fixed-modal-close">×</button>
-    <div class="modal-title">登録</div>
+    <div class="modal-title" id="fixed-modal-title">固定費を登録</div>
     <div class="modal-row"><div class="modal-label">名前</div><input class="modal-input" id="fixed-name" placeholder="例：Netflix"></div>
     <div class="modal-row"><div class="modal-label">金額（円）</div><input class="modal-input" type="number" id="fixed-amt" inputmode="numeric"></div>
     <div class="modal-row"><div class="modal-label">カテゴリ</div><select class="pick-src" id="fixed-cat"></select><div class="chip-grid" id="fixed-cat-chips"></div></div>
@@ -730,7 +730,7 @@ function renderCatList(){
 function renderFixedList(){
   const el=document.getElementById('fixed-list');
   if(!settings.fixedExp||!settings.fixedExp.length){el.innerHTML='<div style="font-size:13px;color:var(--t3);padding:8px 0;">固定費なし</div>';return;}
-  el.innerHTML=settings.fixedExp.map((f,i)=>`<div class="fixed-item"><div class="fixed-top"><div><div class="fixed-name">${f.name}</div><div class="fixed-sub">${fmt(f.amount)} / ${f.card} / ${f.freq==='monthly'?'毎月':'毎年'+f.month+'月'}</div></div><button class="cat-del" onclick="window.delFixed(${i})">×</button></div></div>`).join('');
+  el.innerHTML=settings.fixedExp.map((f,i)=>`<div class="fixed-item" data-fixed="${i}" style="cursor:pointer;"><div class="fixed-top"><div style="min-width:0;"><div class="fixed-name">${esc(f.name)} <span style="font-size:11px;color:var(--t3);font-weight:500;">✎ タップで編集</span></div><div class="fixed-sub">${fmt(f.amount)} / ${esc(f.card)} / ${esc(f.cat||'')} / ${f.freq==='monthly'?'毎月':'毎年'+f.month+'月'}</div></div><button class="cat-del" data-delfixed="${i}">×</button></div></div>`).join('');
 }
 window.delCard=async function(i){settings.cards.splice(i,1);await setDoc(settingsDoc(),settings);renderCardList();applySettings();toast('削除しました');};
 window.delCat=async function(i){settings.expCats.splice(i,1);await setDoc(settingsDoc(),settings);renderCatList();applySettings();toast('削除しました');};
@@ -1434,15 +1434,31 @@ document.getElementById('uid-copy').addEventListener('click',async()=>{
 });
 
 // 固定費
-document.getElementById('fixed-add').addEventListener('click',()=>{
-  document.getElementById('fixed-name').value='';document.getElementById('fixed-amt').value='';
-  fillSel('fixed-cat',settings.expCats);
-  fillSel('fixed-card-sel',settings.cards);
+let editingFixed=-1;
+function openFixedModal(i){
+  editingFixed=i;
+  const f=i>=0?settings.fixedExp[i]:null;
+  document.getElementById('fixed-modal-title').textContent=f?'固定費を編集':'固定費を登録';
+  document.getElementById('fixed-modal-ok').textContent=f?'保存':'登録';
+  document.getElementById('fixed-name').value=f?f.name:'';
+  document.getElementById('fixed-amt').value=f?f.amount:'';
+  fillSel('fixed-cat',f&&f.cat&&!settings.expCats.includes(f.cat)?[...settings.expCats,f.cat]:settings.expCats);
+  fillSel('fixed-card-sel',f&&f.card&&!settings.cards.includes(f.card)?[...settings.cards,f.card]:settings.cards);
+  if(f){document.getElementById('fixed-cat').value=f.cat;document.getElementById('fixed-card-sel').value=f.card;}
   renderPicker('fixed-cat','fixed-cat-chips','cat');
   renderPicker('fixed-card-sel','fixed-card-pills','card');
-  document.getElementById('fixed-freq').value='monthly';
-  document.getElementById('fixed-month-row').style.display='none';
+  document.getElementById('fixed-freq').value=f?f.freq:'monthly';
+  if(f&&f.freq==='yearly')document.getElementById('fixed-month').value=f.month;
+  document.getElementById('fixed-month-row').style.display=f&&f.freq==='yearly'?'block':'none';
   document.getElementById('fixed-modal-bg').classList.add('on');
+}
+document.getElementById('fixed-list').addEventListener('click',async e=>{
+  const del=e.target.closest('[data-delfixed]');
+  if(del){e.stopPropagation();const i=+del.dataset.delfixed;if(!confirm(`「${settings.fixedExp[i].name}」を消す?`))return;settings.fixedExp.splice(i,1);await setDoc(settingsDoc(),settings);renderFixedList();toast('削除しました');return;}
+  const it=e.target.closest('[data-fixed]');if(it)openFixedModal(+it.dataset.fixed);
+});
+document.getElementById('fixed-add').addEventListener('click',()=>{
+  openFixedModal(-1);
 });
 document.getElementById('fixed-freq').addEventListener('change',()=>{
   document.getElementById('fixed-month-row').style.display=document.getElementById('fixed-freq').value==='yearly'?'block':'none';
@@ -1457,11 +1473,12 @@ document.getElementById('fixed-modal-ok').addEventListener('click',async()=>{
   const freq=document.getElementById('fixed-freq').value;
   const entry={name,amount:amt,cat:document.getElementById('fixed-cat').value,card:document.getElementById('fixed-card-sel').value,freq};
   if(freq==='yearly')entry.month=parseInt(document.getElementById('fixed-month').value);
-  settings.fixedExp.push(entry);
+  if(editingFixed>=0)settings.fixedExp[editingFixed]=entry;else settings.fixedExp.push(entry);
   await setDoc(settingsDoc(),settings);
   renderFixedList();
   document.getElementById('fixed-modal-bg').classList.remove('on');
-  toast('固定費を登録しました ✓');
+  toast(editingFixed>=0?'固定費を更新しました ✓':'固定費を登録しました ✓');
+  editingFixed=-1;
 });
 
 // 固定費追加ボタン（手動）

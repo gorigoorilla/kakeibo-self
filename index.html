@@ -1493,22 +1493,31 @@ document.querySelectorAll('.ni').forEach(n=>{
 
 // ── 画面の高さ合わせ(iPhoneのホーム画面アプリで下に隙間ができる対策) ──
 (function(){
-  const app=document.getElementById('app'),nav=document.getElementById('nav');
+  const app=document.getElementById('app'),nav=document.getElementById('nav');let dbgTop=0;
   function fit(){
-    const h=Math.max(window.innerHeight||0,document.documentElement.clientHeight||0,(window.visualViewport&&window.visualViewport.height)||0);
+    let h=Math.max(window.innerHeight||0,document.documentElement.clientHeight||0,(window.visualViewport&&window.visualViewport.height)||0);
+    // iPhoneのホーム画面アプリ:表示の高さがステータスバーの分だけ短く報告されて、下に隙間ができる。その分を足す
+    if(navigator.standalone){
+      const probe=document.createElement('div');probe.style.cssText='position:absolute;visibility:hidden;padding-top:env(safe-area-inset-top)';
+      document.body.appendChild(probe);const top=probe.offsetHeight;probe.remove();
+      const full=window.matchMedia('(orientation: portrait)').matches?Math.max(screen.height,screen.width):Math.min(screen.height,screen.width);
+      if(h<full&&h+top<=full+2)h=h+top;
+      dbgTop=top;
+    }
     app.style.height=h+'px';app.style.bottom='auto';
     const el=document.getElementById('layout-debug');
     if(el){
       const sb=getComputedStyle(document.documentElement).getPropertyValue('--safe').trim();
       const r=nav.getBoundingClientRect();
-      el.textContent=`画面 ${screen.width}×${screen.height} / 表示 ${window.innerHeight} / html ${document.documentElement.clientHeight} / vv ${Math.round((window.visualViewport||{}).height||0)} / app ${Math.round(app.getBoundingClientRect().height)} / nav ${Math.round(r.top)}-${Math.round(r.bottom)} / standalone ${navigator.standalone?1:0}`;
+      el.textContent=`画面 ${screen.width}×${screen.height} / 表示 ${window.innerHeight} / html ${document.documentElement.clientHeight} / vv ${Math.round((window.visualViewport||{}).height||0)} / app ${Math.round(app.getBoundingClientRect().height)} / nav ${Math.round(r.top)}-${Math.round(r.bottom)} / top ${dbgTop} / standalone ${navigator.standalone?1:0}`;
     }
   }
   fit();
   window.addEventListener('resize',fit);
   if(window.visualViewport)window.visualViewport.addEventListener('resize',fit);
   window.addEventListener('orientationchange',()=>setTimeout(fit,300));
-  setTimeout(fit,500);
+  [300,1000,2500].forEach(t=>setTimeout(fit,t));
+  document.addEventListener('click',e=>{if(e.target.closest('.ni'))setTimeout(fit,50);});
 })();
 </script>
 </body>

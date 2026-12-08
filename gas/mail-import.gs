@@ -122,47 +122,67 @@ function handleAmazonMessage(msg) {
     console.warn('本物か確認できへんAmazonメールを飛ばした: ' + msg.getSubject());
     return 'fake';
   }
-  const o = parseAmazonMail(msg.getPlainBody(), msg.getSubject());
-  if (!o) return 'skip';
-  return writeDoc('amazon', o.orderId || msg.getId(), {
-    date: Utilities.formatDate(msg.getDate(), 'Asia/Tokyo', 'yyyy-MM-dd'),
-    total: o.total, items: o.items, orderId: o.orderId, receivedAt: msg.getDate().getTime(),
-  }) ? 'sent' : 'dup';
+  const orders = parseAmazonMail(msg.getPlainBody(), msg.getSubject());
+  if (!orders.length) return 'skip';
+  // 1通に注文が何件も入ってることがある(まとめて買ったとき)から、注文ごとに分けて送る
+  // 前に間違って送った分も直せるように、同じ注文番号は上書きする
+  orders.forEach(function (o, i) {
+    upsertDoc('amazon', o.orderId || (msg.getId() + '-' + i), {
+      date: Utilities.formatDate(msg.getDate(), 'Asia/Tokyo', 'yyyy-MM-dd'),
+      total: o.total, items: o.items, orderId: o.orderId, receivedAt: msg.getDate().getTime(),
+    });
+  });
+  return 'sent';
 }
 
 /**
- * 注文確認メールから 注文番号・合計金額・商品名 を抜き出す。
+ * 注文確認メールから、注文ごとに 注文番号・合計金額・商品名 を抜き出す(配列で返す)。
  * Amazonはメールの形をちょくちょく変えるから、いくつかの書き方に対応させてある。
  */
 function parseAmazonMail(body, subject) {
   const text = String(body || '').normalize('NFKC').replace(/\r/g, '');
   const lines = text.split('\n').map(function (l) { return l.trim(); });
-  const orderId = (text.match(/\b(\d{3}-\d{7}-\d{7})\b/) || [])[1] || '';
 
-  // 合計:「注文合計」「ご請求額」「お支払い金額」を優先、なければ「合計」
-  const total = findAmount(lines, /(注文合計|ご請求額|ご請求金額|お支払い?金額|支払い合計)/) ||
-                findAmount(lines, /(^|[^小])合計/);
-  if (!total) return null;
-
-  // 商品名:件名の「…」、数量の行の直前の行、「・」「*」で始まる行
-  const items = [];
-  const add = function (s) {
-    s = String(s || '').replace(/^[・*\-•]\s*/, '').replace(/\s+/g, ' ').trim();
-    if (s.length < 3 || s.length > 160) return;
-    if (/https?:|amazon\.co\.jp\/|注文|お届け|配送|合計|小計|ポイント|数量|価格|税|送料|ギフト|お支払|ご請求|販売|出品/.test(s)) return;
-    if (/^[\d,.\s¥円JPY]+$/.test(s)) return;
-    if (items.indexOf(s) < 0) items.push(s);
-  };
-  const subj = String(subject || '').normalize('NFKC');
-  const sm = subj.match(/[「"“](.+?)[」"”]/);
-  if (sm) add(sm[1].replace(/\.{3}$|…$/, ''));
+  // 「注文番号」が出てくる行で区切る(1通に複数の注文が入ってることがある)
+  const starts = [];
   lines.forEach(function (l, i) {
-    if (/^(数量|個数)\s*[::]?\s*\d+/.test(l)) {
-      for (let j = i - 1; j >= Math.max(0, i - 3); j--) { if (lines[j]) { add(lines[j]); break; } }
-    }
-    if (/^[・*•]\s*\S/.test(l)) add(l);
+    if (/注文番号/.test(l) && /\d{3}-\d{7}-\d{7}/.test(l + ' ' + (lines[i + 1] || ''))) starts.push(i);
   });
-  return { orderId: orderId, total: total, items: items.slice(0, 5) };
+  const sections = starts.length
+    ? starts.map(function (st, k) { return lines.slice(st, k + 1 < starts.length ? starts[k + 1] : lines.length); })
+    : [lines];
+
+  const orders = [];
+  sections.forEach(function (sec) {
+    const orderId = ((sec.slice(0, 3).join(' ').match(/(\d{3}-\d{7}-\d{7})/)) || [])[1] || '';
+    // 合計:「注文合計」「ご請求額」「お支払い金額」を優先、なければ「合計」
+    const total = findAmount(sec, /(注文合計|ご請求額|ご請求金額|お支払い?金額|支払い合計)/) ||
+                  findAmount(sec, /(^|[^小])合計/);
+    if (!total) return;
+    const items = [];
+    const add = function (s) {
+      s = String(s || '').replace(/^[・*\-•]\s*/, '').replace(/\s+/g, ' ').trim();
+      if (s.length < 3 || s.length > 160) return;
+      if (/https?:|amazon\.co\.jp\/|注文|お届け|配送|合計|小計|ポイント|数量|価格|税|送料|ギフト|お支払|ご請求|販売|出品/.test(s)) return;
+      if (/^[\d,.\s¥円JPY]+$/.test(s)) return;
+      if (items.indexOf(s) < 0) items.push(s);
+    };
+    sec.forEach(function (l, i) {
+      if (/^(数量|個数)\s*[::]?\s*\d+/.test(l)) {
+        for (let j = i - 1; j >= Math.max(0, i - 3); j--) { if (sec[j]) { add(sec[j]); break; } }
+      }
+      if (/^[・*•]\s*\S/.test(l)) add(l);
+    });
+    orders.push({ orderId: orderId, total: total, items: items });
+  });
+
+  // 注文が1件だけで商品名が取れんかったら、件名の「…」を使う
+  if (orders.length === 1 && !orders[0].items.length) {
+    const sm = String(subject || '').normalize('NFKC').match(/[「"“](.+?)[」"”]/);
+    if (sm) orders[0].items.push(sm[1].replace(/\.{3}$|…$/, ''));
+  }
+  orders.forEach(function (o) { o.items = o.items.slice(0, 5); });
+  return orders;
 }
 
 /** ラベルに合う行(か次の行)にある金額を返す。複数あれば最後のもの */
@@ -227,6 +247,20 @@ function writeDoc(col, id, data) {
   if (code === 200) return true;
   if (code === 409) return false; // もう入ってる
   throw new Error('Firestoreへの書き込み失敗 ' + code + ': ' + res.getContentText());
+}
+
+/** Firestore の users/{UID}/{col}/{id} に書く。あれば上書き */
+function upsertDoc(col, id, data) {
+  const url = 'https://firestore.googleapis.com/v1/projects/' + CONFIG.PROJECT_ID +
+    '/databases/(default)/documents/users/' + getUid() + '/' + col + '/' + encodeURIComponent(id);
+  const res = UrlFetchApp.fetch(url, {
+    method: 'patch',
+    contentType: 'application/json',
+    headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken(), 'X-Goog-User-Project': CONFIG.PROJECT_ID },
+    payload: JSON.stringify({ fields: toFields(data) }),
+    muteHttpExceptions: true,
+  });
+  if (res.getResponseCode() !== 200) throw new Error('Firestoreへの書き込み失敗 ' + res.getResponseCode() + ': ' + res.getContentText());
 }
 
 function toFields(obj) {

@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="予算管理">
@@ -29,7 +29,7 @@
   --t2:#a3a9b5;
   --t3:#646b78;
   --nav-h:68px;
-  --safe:env(safe-area-inset-bottom,0px);
+  --safe:max(env(safe-area-inset-bottom,0px),8px);
   --num:'Manrope','Zen Kaku Gothic New',sans-serif;
   /* 旧変数(JS側で使ってる分) */
   --navy:#0b0c0e;--navy3:#1c1f24;--cyan:var(--acc);
@@ -37,12 +37,12 @@
 html,body{height:100%;overflow:hidden;background:var(--bg);color-scheme:dark;}
 body{font-family:'Zen Kaku Gothic New','Manrope',-apple-system,sans-serif;color:var(--t1);font-feature-settings:"palt";-webkit-font-smoothing:antialiased;}
 button,input,select{font-family:inherit;}
-#app{display:flex;flex-direction:column;height:100dvh;max-width:430px;margin:0 auto;background:var(--bg);position:relative;}
+#app{display:flex;flex-direction:column;height:100vh;height:100dvh;max-width:430px;margin:0 auto;background:var(--bg);position:relative;}
 #main{flex:1;overflow-y:auto;overscroll-behavior:contain;}
 #main::-webkit-scrollbar{display:none;}
 
 /* Nav */
-#nav{height:calc(var(--nav-h) + var(--safe));padding-bottom:var(--safe);background:rgba(11,12,14,0.82);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-top:1px solid var(--bd);display:flex;position:sticky;bottom:0;z-index:10;}
+#nav{flex-shrink:0;height:calc(var(--nav-h) + var(--safe));padding-bottom:var(--safe);background:rgba(11,12,14,0.82);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-top:1px solid var(--bd);display:flex;position:sticky;bottom:0;z-index:10;}
 .ni{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;cursor:pointer;color:var(--t3);transition:color .2s;position:relative;}
 .ni.on{color:var(--t1);}
 .ni.on svg{color:var(--acc);}

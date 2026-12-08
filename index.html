@@ -666,6 +666,7 @@ onAuthStateChanged(auth,async user=>{
     setExpDate(todayStr());
     document.getElementById('loading').style.display='none';
     document.getElementById('app').style.display='flex';
+    setTimeout(()=>window.fitApp&&window.fitApp(),0);
   } else if(!user){
     loginDone=false;uid=null;
     if(unsubscribe){unsubscribe();unsubscribe=null;}
@@ -1512,6 +1513,7 @@ document.querySelectorAll('.ni').forEach(n=>{
       el.textContent=`画面 ${screen.width}×${screen.height} / 表示 ${window.innerHeight} / html ${document.documentElement.clientHeight} / vv ${Math.round((window.visualViewport||{}).height||0)} / app ${Math.round(app.getBoundingClientRect().height)} / nav ${Math.round(r.top)}-${Math.round(r.bottom)} / top ${dbgTop} / standalone ${navigator.standalone?1:0}`;
     }
   }
+  window.fitApp=fit;
   fit();
   window.addEventListener('resize',fit);
   if(window.visualViewport)window.visualViewport.addEventListener('resize',fit);

@@ -193,6 +193,13 @@ button,input,select{font-family:inherit;}
 .uc{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--bd);}
 .uc:last-child{border-bottom:none;}
 .uc .ix-sel{width:110px;flex-shrink:0;}
+.trend-sum{display:flex;justify-content:space-between;gap:8px;margin-top:12px;font-family:var(--num);font-size:12px;color:var(--t3);}
+.trend-sum b{color:var(--t1);font-weight:700;}
+.hist-hint{font-size:12px;color:var(--t2);margin:8px 4px 0;min-height:0;}
+.hist-hint:empty{display:none;}
+.hist-hint b{color:var(--acc);}
+.ix-hist{font-size:11px;color:var(--t2);margin-top:3px;}
+.ix-hist b{color:var(--acc);font-weight:700;}
 .uid-box{display:flex;gap:8px;align-items:center;margin-top:10px;}
 .uid-val{flex:1;min-width:0;font-family:ui-monospace,Menlo,monospace;font-size:12px;background:var(--sur2);border-radius:12px;padding:11px 12px;color:var(--t2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .set-note{font-size:12px;color:var(--t3);line-height:1.7;}
@@ -399,6 +406,7 @@ button,input,select{font-family:inherit;}
         <div class="fsec">
           <div class="fl">メモ<span style="font-weight:500;">任意</span></div>
           <input class="memo" type="text" id="exp-note" placeholder="例:ランチ代">
+          <div class="hist-hint" id="memo-hint"></div>
         </div>
         <button class="inp-btn" id="btn-exp">✓ 支出を追加</button>
       </div>
@@ -414,6 +422,14 @@ button,input,select{font-family:inherit;}
         </div>
       </div>
       <div class="chart-wrap">
+        <div class="chart-card">
+          <div class="chart-title" style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;">
+            <span>月の推移(1年)</span>
+            <select class="ix-sel" id="trend-cat" style="width:auto;height:32px;font-size:12px;"></select>
+          </div>
+          <div style="height:200px;"><canvas id="trend-chart"></canvas></div>
+          <div class="trend-sum" id="trend-sum"></div>
+        </div>
         <div class="chart-card">
           <div class="chart-title">カテゴリ別支出</div>
           <div style="height:200px;margin-bottom:16px;"><canvas id="pie-chart"></canvas></div>
@@ -606,6 +622,7 @@ const provider=new GoogleAuthProvider();
 let uid=null,cy=new Date().getFullYear(),cm=new Date().getMonth();
 let curTab='home',records=[],pieInst=null,unsubscribe=null,editingId=null;
 let inbox=[],unsubInbox=null,amazonOrders=[],unsubAmazon=null;
+let histRecs=[],histYears=new Set(),trendInst=null;
 let settings={
   expCats:['食費','交通費','日用品','外食','医療費','娯楽','被服費','サブスク','その他'],
   cards:['現金','クレジットカード'],
@@ -663,6 +680,7 @@ onAuthStateChanged(auth,async user=>{
     document.getElementById('login-screen').style.display='none';
     document.getElementById('user-btn').textContent=user.displayName?.split(' ')[0]||'ログアウト';
     await loadSettings();applySettings();subscribe();subscribeInbox();
+    loadHistory().then(()=>renderInbox()).catch(()=>{});
     setExpDate(todayStr());
     document.getElementById('loading').style.display='none';
     document.getElementById('app').style.display='flex';
@@ -672,6 +690,7 @@ onAuthStateChanged(auth,async user=>{
     if(unsubscribe){unsubscribe();unsubscribe=null;}
     if(unsubInbox){unsubInbox();unsubInbox=null;}
     if(unsubAmazon){unsubAmazon();unsubAmazon=null;}
+    histRecs=[];histYears=new Set();histCache=null;
     document.getElementById('loading').style.display='none';
     document.getElementById('app').style.display='none';
     document.getElementById('login-screen').style.display='flex';
@@ -877,7 +896,94 @@ function renderHist(){
       </div>
     </div>`).join('');
 }
+// ── 過去の記録(1年分)を読んでおく:月の推移と「前回のカテゴリ」に使う ──
+async function loadHistory(){
+  if(!uid)return;
+  const need=[cy-1,cy].filter(y=>!histYears.has(y));
+  if(!need.length)return;
+  for(const y of need){
+    const qs=await getDocs(query(recCol(),where('year','==',y)));
+    histRecs=histRecs.filter(r=>r.year!==y);
+    qs.forEach(d=>histRecs.push({id:d.id,...d.data()}));
+    histYears.add(y);
+  }
+  histCache=null;
+}
+let histCache=null;
+// 店名・メモ → 前回つけたカテゴリ(いちばん新しいもの)
+function histMap(){
+  if(histCache&&histCache.n===histRecs.length+records.length)return histCache.m;
+  const m={},seen=new Set();
+  [...records,...histRecs].sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)).forEach(r=>{
+    if(seen.has(r.id))return;seen.add(r.id);
+    if(!r.cat||r.cat===UNCAT)return;
+    [r.shop,r.note].forEach(t=>{
+      t=String(t||'').replace(/^Amazon: /,'').replace(/ ほか\d+点$/,'').trim();
+      if(t.length<2||isGenericShop(t))return;
+      const k=ruleKey(t);if(k&&!m[k])m[k]={cat:r.cat,t:r.createdAt,label:t};
+    });
+  });
+  histCache={n:histRecs.length+records.length,m};
+  return m;
+}
+function lastCat(text){
+  const t=String(text||'').trim();if(t.length<2)return null;
+  const h=histMap()[ruleKey(t)];
+  return h&&settings.expCats.includes(h.cat)?h:null;
+}
+function histLabel(h){if(!h)return '';const d=new Date(h.t);return `🕘 前回は <b>${esc(h.cat)}</b>(${d.getMonth()+1}/${d.getDate()})`;}
+
+// ── 月の推移 ──
+function renderTrend(){
+  const sel=document.getElementById('trend-cat');
+  const prev=sel.value||'';
+  sel.innerHTML='<option value="">ぜんぶ</option>'+settings.expCats.map(c=>`<option${c===prev?' selected':''}>${esc(c)}</option>`).join('');
+  const cat=sel.value;
+  const months=[];
+  for(let i=11;i>=0;i--){let y=cy,m=cm-i;while(m<0){m+=12;y--;}months.push([y,m]);}
+  const sum={};
+  const add=r=>{if(cat&&r.cat!==cat)return;const k=r.year+'-'+r.month;sum[k]=(sum[k]||0)+(Number(r.amount)||0);};
+  histRecs.forEach(r=>{if(!(r.year===cy&&r.month===cm))add(r);});
+  records.forEach(add); // 表示中の月は最新のを使う
+  const vals=months.map(([y,m])=>sum[y+'-'+m]||0);
+  const budget=!cat?Number(settings.totalBudget)||0:0;
+  const labels=months.map(([y,m])=>(m+1)+'月');
+  const colors=months.map(([y,m],i)=>{
+    if(budget&&vals[i]>budget)return '#ff6b81';
+    return (y===cy&&m===cm)?'#c8f560':'#3a404a';
+  });
+  if(trendInst){trendInst.destroy();trendInst=null;}
+  if(typeof Chart!=='undefined'){
+    const ds=[{type:'bar',data:vals,backgroundColor:colors,borderRadius:6,borderSkipped:false,maxBarThickness:22}];
+    if(budget)ds.push({type:'line',data:months.map(()=>budget),borderColor:'rgba(255,200,87,0.7)',borderDash:[4,4],borderWidth:1.5,pointRadius:0});
+    trendInst=new Chart(document.getElementById('trend-chart'),{
+      data:{labels,datasets:ds},
+      options:{responsive:true,maintainAspectRatio:false,animation:{duration:300},
+        plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.datasetIndex===1?'予算 '+fmt(c.raw):fmt(c.raw)}}},
+        scales:{x:{grid:{display:false},ticks:{color:'#646b78',font:{size:9},maxRotation:0,autoSkip:false,callback:function(v,i){return labels[i].replace('月','');}}},
+                y:{grid:{color:'rgba(255,255,255,0.05)'},border:{display:false},ticks:{color:'#646b78',font:{size:10},callback:v=>v>=10000?(v/10000)+'万':v.toLocaleString()}}},
+        onClick:(e,els)=>{const el=els.find(x=>x.datasetIndex===0);if(!el)return;const [y,m]=months[el.index];if(y===cy&&m===cm)return;cy=y;cm=m;subscribe();}
+      }
+    });
+  }
+  const used=vals.filter(v=>v>0);
+  const avg=used.length?Math.round(used.reduce((a,b)=>a+b,0)/used.length):0;
+  const mx=Math.max(0,...vals),mi=vals.indexOf(mx);
+  // 今月を見てるときは、先月の「同じ日まで」と比べる(月の途中で比べても意味ないから)
+  const now=new Date(),isNow=cy===now.getFullYear()&&cm===now.getMonth();
+  let prevV=vals[10];const cur=vals[11];
+  if(isNow){
+    const [py,pm]=months[10];
+    prevV=histRecs.filter(r=>r.year===py&&r.month===pm&&(!cat||r.cat===cat)&&new Date(r.createdAt).getDate()<=now.getDate()).reduce((a,r)=>a+(Number(r.amount)||0),0);
+  }
+  const diff=prevV?Math.round((cur-prevV)/prevV*100):null;
+  document.getElementById('trend-sum').innerHTML=`<span>平均 <b>${fmt(avg)}</b></span><span>最高 <b>${fmt(mx)}</b>${mx?`(${labels[mi]})`:''}</span><span>${isNow?'先月同日比':'先月比'} <b style="color:${diff==null?'var(--t1)':diff>0?'var(--red)':'var(--green)'}">${diff==null?'—':(diff>0?'+':'')+diff+'%'}</b></span>`;
+}
+document.getElementById('trend-cat').addEventListener('change',renderTrend);
+
 function renderChart(){
+  renderTrend();
+  loadHistory().then(()=>{if(curTab==='chart')renderTrend();}).catch(()=>{});
   if(pieInst){pieInst.destroy();pieInst=null;}
   const cm2={};records.forEach(r=>{cm2[r.cat]=(cm2[r.cat]||0)+r.amount;});
   const cats=Object.keys(cm2).sort((a,b)=>cm2[b]-cm2[a]);
@@ -1036,7 +1142,7 @@ document.getElementById('btn-exp').addEventListener('click',async()=>{
   try{
     await addDoc(recCol(),{amount:a,cat:document.getElementById('exp-cat').value,card:document.getElementById('exp-card').value,note:document.getElementById('exp-note').value.trim(),year:d.getFullYear(),month:d.getMonth(),createdAt:d.getTime()+43200000});
     learnRule(document.getElementById('exp-note').value,document.getElementById('exp-cat').value);
-    setAmt(0);document.getElementById('exp-note').value='';delete document.getElementById('exp-cat').dataset.touched;
+    setAmt(0);document.getElementById('exp-note').value='';document.getElementById('memo-hint').innerHTML='';delete document.getElementById('exp-cat').dataset.touched;
     setExpDate(todayStr());
     toast('追加しました ✓');
   }catch(e){toast('追加失敗');}
@@ -1079,6 +1185,7 @@ function ruleKey(shop){
 function guessCat(shop){
   const n=normShop(shop);
   for(const r of settings.mailRules||[]){if(r.kw&&n.includes(r.kw)&&settings.expCats.includes(r.cat))return r.cat;}
+  const h=lastCat(shop);if(h)return h.cat; // 前に自分でつけたカテゴリ
   for(const [kws,cat] of DEFAULT_RULES){if(settings.expCats.includes(cat)&&kws.split('|').some(k=>n.includes(normShop(k))))return cat;}
   return null;
 }
@@ -1175,7 +1282,7 @@ function renderInbox(){
     return `<div class="ix" data-id="${esc(it.id)}" data-guess="${esc(g||'')}" data-dup="${isDup?1:''}" data-order="${o?esc(o.id):''}" data-note="${o?esc(itemsNote(o.items)):''}">
       <div class="ix-top">
         <div class="rec-ico" style="width:40px;height:40px;font-size:18px;">${catIcon(cat)}</div>
-        <div class="ix-body"><div class="ix-shop">${esc(it.shop||'(店名なし)')}</div><div class="ix-meta">${M||'?'}/${D||'?'} ・ ${esc(it.card||'カード不明')}${dup}</div></div>
+        <div class="ix-body"><div class="ix-shop">${esc(it.shop||'(店名なし)')}</div><div class="ix-meta">${M||'?'}/${D||'?'} ・ ${esc(it.card||'カード不明')}${dup}</div>${(()=>{const h=lastCat(o?(o.items||[])[0]:it.shop);return h?`<div class="ix-hist">${histLabel(h)}</div>`:'';})()}</div>
         <div class="ix-amt">-${fmt(it.amount||0)}</div>
       </div>
       ${amz}
@@ -1199,7 +1306,7 @@ function renderUncatList(){
   if(!items.length){box.innerHTML='<div class="empty">ぜんぶ片付いたで 👍</div>';return;}
   const cats=settings.expCats.filter(c=>c!==UNCAT);
   box.innerHTML=items.map(r=>{const d=new Date(r.createdAt);return `<div class="uc" data-id="${esc(r.id)}">
-    <div class="ix-body"><div class="ix-shop">${esc(r.note||r.shop||'(メモなし)')}</div><div class="ix-meta">${d.getMonth()+1}/${d.getDate()} ・ ${esc(r.card||'')} ・ ${fmt(r.amount)}</div></div>
+    <div class="ix-body"><div class="ix-shop">${esc(r.note||r.shop||'(メモなし)')}</div><div class="ix-meta">${d.getMonth()+1}/${d.getDate()} ・ ${esc(r.card||'')} ・ ${fmt(r.amount)}</div>${(()=>{const h=lastCat(String(r.note||'').replace(/^Amazon: /,'')||r.shop);return h?`<div class="ix-hist">${histLabel(h)}</div>`:'';})()}</div>
     <select class="ix-sel"><option value="">選ぶ…</option>${cats.map(c=>`<option>${esc(c)}</option>`).join('')}</select>
   </div>`;}).join('');
 }
@@ -1303,6 +1410,7 @@ document.getElementById('inbox-all').addEventListener('click',async()=>{
 
 // ── 手入力:メモ(店名)からカテゴリを自動で選ぶ(自分で選んだらそっち優先) ──
 document.getElementById('exp-note').addEventListener('input',e=>{
+  document.getElementById('memo-hint').innerHTML=histLabel(lastCat(e.target.value));
   const sel=document.getElementById('exp-cat');if(sel.dataset.touched)return;
   const g=guessCat(e.target.value);if(!g||sel.value===g)return;
   sel.value=g;renderPicker('exp-cat','exp-cat-chips','cat');

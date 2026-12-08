@@ -1147,8 +1147,8 @@ function renderInbox(){
     const cat=g||UNCAT;
     const card=guessCard(it.card);
     const [,M,D]=String(it.date||'').split('-').map(Number);
-    const isDup=it.maybeDup||looksFixed(it.shop);
-    const dup=isDup?`<div style="color:var(--yellow);font-weight:700;margin-top:2px;">⚠ ${it.maybeDup?'同じ日・同じ金額の記録あり':'固定費と重複かも'}</div>`:'';
+    const isDup=it.maybeDup||dupIds.has(it.id)||looksFixed(it.shop);
+    const dup=isDup?`<div style="color:var(--yellow);font-weight:700;margin-top:2px;">⚠ ${(it.maybeDup||dupIds.has(it.id))?'同じ日・同じ金額の記録あり':'固定費と重複かも'}</div>`:'';
     const amz=o?`<div class="ix-items">🛒 ${esc((o.items||[]).join(' / ')||'(商品名が読めへんかった)')}</div>`
       :(isAmazonShop(it.shop)?'<div class="ix-items muted">🛒 注文メールがまだ見つからへん</div>'
       :(isGenericShop(it.shop)?'<div class="ix-items muted">🏷 店名は後日カード明細CSVで分かるで</div>':''));
@@ -1233,7 +1233,27 @@ async function takeInbox(el,{save=true}={}){
   if(changed&&save)await setDoc(settingsDoc(),settings);
   return changed;
 }
-document.getElementById('inbox-banner').addEventListener('click',()=>{renderInbox();document.getElementById('inbox-modal-bg').classList.add('on');});
+// 取込待ちを開くとき、その月の記録を読んで「手入力済みかも」を調べる(メール取込の分も対象)
+let dupIds=new Set();
+async function checkInboxDupes(){
+  const months={};inbox.forEach(it=>{const [y,m]=String(it.date||'').split('-').map(Number);if(y&&m)months[y+'-'+(m-1)]=[y,m-1];});
+  const recs=[];
+  for(const [y,m] of Object.values(months)){
+    const qs=await getDocs(query(recCol(),where('year','==',y),where('month','==',m)));
+    qs.forEach(d=>recs.push(d.data()));
+  }
+  const used=new Set(),ids=new Set();
+  [...inbox].sort((a,b)=>String(a.date).localeCompare(String(b.date))).forEach(it=>{
+    const t=new Date(it.date+'T12:00:00').getTime();
+    const i=recs.findIndex((r,k)=>!used.has(k)&&Number(r.amount)===Number(it.amount)&&Math.abs((r.createdAt||0)-t)<1.6*864e5);
+    if(i>=0){used.add(i);ids.add(it.id);}
+  });
+  dupIds=ids;
+}
+document.getElementById('inbox-banner').addEventListener('click',async()=>{
+  renderInbox();document.getElementById('inbox-modal-bg').classList.add('on');
+  try{await checkInboxDupes();renderInbox();}catch(e){}
+});
 document.getElementById('inbox-modal-close').addEventListener('click',()=>document.getElementById('inbox-modal-bg').classList.remove('on'));
 document.getElementById('inbox-modal-bg').addEventListener('click',e=>{if(e.target.id==='inbox-modal-bg')e.target.classList.remove('on');});
 document.getElementById('inbox-list').addEventListener('click',async e=>{

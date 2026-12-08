@@ -25,7 +25,7 @@ async function load() {
     const req = new Request(API_URL);
     req.timeoutInterval = 20;
     const d = await req.loadJSON();
-    if (d.error) throw new Error(d.error);
+    if (d.error) throw new Error(d.error === "forbidden" ? "合言葉(?t=)が違うみたい" : d.error);
     fm.writeString(cachePath, JSON.stringify(d));
     return { d, stale: false };
   } catch (e) {
@@ -88,6 +88,13 @@ async function build() {
     text(w, "予算管理", 12, C.t3, "bold");
     w.addSpacer(6);
     text(w, API_URL.startsWith("ここに") ? "スクリプトにURLを貼ってな" : "読み込めへんかった", 12, C.t2);
+    if (!API_URL.startsWith("ここに")) {
+      w.addSpacer(4);
+      const e = w.addText(String(err || "").slice(0, 120));
+      e.font = Font.systemFont(9);
+      e.textColor = C.t3;
+      e.lineLimit = 4;
+    }
     return w;
   }
 

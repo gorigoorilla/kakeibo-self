@@ -1505,7 +1505,11 @@ document.querySelectorAll('.ni').forEach(n=>{
       const probe=document.createElement('div');probe.style.cssText='position:absolute;visibility:hidden;padding-top:env(safe-area-inset-top)';
       document.body.appendChild(probe);const top=probe.offsetHeight;probe.remove();
       const full=window.matchMedia('(orientation: portrait)').matches?Math.max(screen.height,screen.width):Math.min(screen.height,screen.width);
-      if(h<full&&h+top<=full+2)h=h+top;
+      if(h<full&&h+top<=full+2){
+        h=h+top;
+        // この状態やとiPhoneが下の余白(ホームバーの分)を0って言うてくるから、自分で取る
+        document.documentElement.style.setProperty('--safe','max(env(safe-area-inset-bottom,0px),30px)');
+      }
       dbgTop=top;
     }
     app.style.height=h+'px';app.style.bottom='auto';

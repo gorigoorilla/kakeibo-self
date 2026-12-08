@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="予算管理">
 <meta name="theme-color" content="#0b0c0e">
 <title>予算管理</title>
@@ -1500,24 +1500,17 @@ document.querySelectorAll('.ni').forEach(n=>{
   const app=document.getElementById('app'),nav=document.getElementById('nav');let dbgTop=0;
   function fit(){
     let h=Math.max(window.innerHeight||0,document.documentElement.clientHeight||0,(window.visualViewport&&window.visualViewport.height)||0);
-    // iPhoneのホーム画面アプリ:表示の高さがステータスバーの分だけ短く報告されて、下に隙間ができる。その分を足す
+    // ステータスバーは黒(透けない)にしてあるから、iPhoneが教えてくる高さ=実際に描ける高さ。そのまま使う
     if(navigator.standalone){
-      const probe=document.createElement('div');probe.style.cssText='position:absolute;visibility:hidden;padding-top:env(safe-area-inset-top)';
-      document.body.appendChild(probe);const top=probe.offsetHeight;probe.remove();
-      const full=window.matchMedia('(orientation: portrait)').matches?Math.max(screen.height,screen.width):Math.min(screen.height,screen.width);
-      if(h<full&&h+top<=full+2){
-        h=h+top;
-        // この状態やとiPhoneが下の余白(ホームバーの分)を0って言うてくるから、自分で取る
-        document.documentElement.style.setProperty('--safe','max(env(safe-area-inset-bottom,0px),30px)');
-      }
-      dbgTop=top;
+      const probe=document.createElement('div');probe.style.cssText='position:absolute;visibility:hidden;padding-top:env(safe-area-inset-bottom)';
+      document.body.appendChild(probe);dbgTop=probe.offsetHeight;probe.remove();
     }
     app.style.height=h+'px';app.style.bottom='auto';
     const el=document.getElementById('layout-debug');
     if(el){
       const sb=getComputedStyle(document.documentElement).getPropertyValue('--safe').trim();
       const r=nav.getBoundingClientRect();
-      el.textContent=`画面 ${screen.width}×${screen.height} / 表示 ${window.innerHeight} / html ${document.documentElement.clientHeight} / vv ${Math.round((window.visualViewport||{}).height||0)} / app ${Math.round(app.getBoundingClientRect().height)} / nav ${Math.round(r.top)}-${Math.round(r.bottom)} / top ${dbgTop} / standalone ${navigator.standalone?1:0}`;
+      el.textContent=`画面 ${screen.width}×${screen.height} / 表示 ${window.innerHeight} / html ${document.documentElement.clientHeight} / vv ${Math.round((window.visualViewport||{}).height||0)} / app ${Math.round(app.getBoundingClientRect().height)} / nav ${Math.round(r.top)}-${Math.round(r.bottom)} / 下余白 ${dbgTop} / standalone ${navigator.standalone?1:0}`;
     }
   }
   window.fitApp=fit;

@@ -160,11 +160,15 @@ function parseAmazonMail(body, subject) {
                   findAmount(sec, /(^|[^小])合計/);
     if (!total) return;
     const items = [];
+    // 商品名は「・」「*」で始まる行か、「数量」の直前の行だけを拾う。
+    // 商品名には「ギフト」「送料無料」とかが普通に入るから、言葉では弾かへん(URLと数字だけの行は除く)
     const add = function (s) {
       s = String(s || '').replace(/^[・*\-•]\s*/, '').replace(/\s+/g, ' ').trim();
-      if (s.length < 3 || s.length > 160) return;
-      if (/https?:|amazon\.co\.jp\/|注文|お届け|配送|合計|小計|ポイント|数量|価格|税|送料|ギフト|お支払|ご請求|販売|出品/.test(s)) return;
+      if (s.length < 3) return;
+      if (/https?:|amazon\.co\.jp\//.test(s)) return;
       if (/^[\d,.\s¥円JPY]+$/.test(s)) return;
+      if (/^(合計|小計|注文|数量|お届け|配送)/.test(s)) return;
+      if (s.length > 120) s = s.slice(0, 120) + '…';
       if (items.indexOf(s) < 0) items.push(s);
     };
     sec.forEach(function (l, i) {

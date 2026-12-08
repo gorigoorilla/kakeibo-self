@@ -1,15 +1,18 @@
 /**
  * 予算管理 メール自動取込(Google Apps Script)
  *
- * 三井住友カード系(三井住友カード / Amazon Mastercard など)の
- * 「ご利用のお知らせ」メールを読み取って、予算管理アプリの「取込待ち」に送る。
- * アプリ側で確認して「追加」したものだけが支出になる(勝手に登録はされへん)。
+ * ① 三井住友カード系(三井住友カード / Amazon Mastercard など)の
+ *    「ご利用のお知らせ」メールを読み取って、予算管理アプリの「取込待ち」に送る。
+ * ② Amazonの注文確認メールから「何を買ったか」を読み取って、アプリに送る。
+ *    アプリ側で、同じ金額・近い日付のカード利用とくっつけて、商品名とカテゴリを自動で付ける。
  *
+ * アプリ側で確認して「追加」したものだけが支出になる(勝手に登録はされへん)。
  * 設定するのは下の CONFIG だけ。セットアップ手順は gas/README.md を見てな。
  */
 
 const CONFIG = {
   // 予算管理アプリ → 設定 →「メール自動取込」に出てるIDを貼る
+  // (1回実行したら覚えるから、次にスクリプトを貼り直すときはここを書き換えんでもOK)
   UID: 'ここにアプリのIDを貼る',
 
   // Firebaseのプロジェクト(予算管理アプリのもの。基本さわらんでええ)
@@ -17,9 +20,15 @@ const CONFIG = {
 
   // 読みに行くメールの条件(Gmailの検索と同じ書き方)
   // in:anywhere … 迷惑メールフォルダに入ったものも読む
-  // 送信元を vpass.ne.jp に絞って、さらに下の SENDER_DOMAIN で「本物か」を確認する
-  QUERY: 'in:anywhere from:vpass.ne.jp subject:ご利用のお知らせ',
-  SENDER_DOMAIN: 'vpass.ne.jp',
+  // 送信元で絞ったうえで、DOMAIN で「本当にそこから来たか」を確認する
+  CARD: {
+    QUERY: 'in:anywhere from:vpass.ne.jp subject:ご利用のお知らせ',
+    DOMAIN: 'vpass.ne.jp',
+  },
+  AMAZON: {
+    QUERY: 'in:anywhere from:auto-confirm@amazon.co.jp',
+    DOMAIN: 'amazon.co.jp',
+  },
 
   // メール本文の「ご利用カード:」に含まれる文字 → アプリでのカード名
   // 上から順に見て、最初に当てはまったものを使う
@@ -30,58 +39,49 @@ const CONFIG = {
   ],
 };
 
-/** 時間トリガーでこれを動かす(10分ごとがおすすめ) */
+/** 時間トリガーでこれを動かす(10分ごと) */
 function importCardMails() {
-  if (!CONFIG.UID || CONFIG.UID.indexOf('ここに') === 0) {
-    throw new Error('CONFIG.UID にアプリのIDを貼ってな');
-  }
   const props = PropertiesService.getScriptProperties();
-  const lastTime = Number(props.getProperty('lastTime') || 0);
-  let newest = lastTime;
-  let sent = 0, skipped = 0;
+  const a = scanNew('lastTime', CONFIG.CARD.QUERY, handleCardMessage);
+  // Amazonは初めて動くときは2日前から(過去分は importPastMails で)
+  if (!props.getProperty('lastTimeAmazon')) props.setProperty('lastTimeAmazon', String(Date.now() - 2 * 864e5));
+  const b = scanNew('lastTimeAmazon', CONFIG.AMAZON.QUERY, handleAmazonMessage);
+  console.log('カード:送信 ' + a.sent + '件 / 飛ばした ' + a.skipped + '件  Amazon:送信 ' + b.sent + '件 / 飛ばした ' + b.skipped + '件');
+}
 
-  const threads = GmailApp.search(CONFIG.QUERY + ' newer_than:7d', 0, 50);
-  threads.forEach(function (th) {
+/** 前回より後に届いたメールだけ処理する */
+function scanNew(propKey, query, handler) {
+  const props = PropertiesService.getScriptProperties();
+  const lastTime = Number(props.getProperty(propKey) || 0);
+  let newest = lastTime, sent = 0, skipped = 0;
+  GmailApp.search(query + ' newer_than:7d', 0, 50).forEach(function (th) {
     // 同じ件名のメールは1スレッドにまとまるから、メール1通ずつ見る
     th.getMessages().forEach(function (msg) {
       const t = msg.getDate().getTime();
       if (t <= lastTime) return; // 前回までに処理済み
       if (t > newest) newest = t;
-
-      const r = handleMessage(msg);
+      const r = handler(msg);
       if (r === 'sent') sent++; else if (r !== 'dup') skipped++;
     });
   });
-
-  props.setProperty('lastTime', String(newest));
-  console.log('送信 ' + sent + '件 / 飛ばした ' + skipped + '件');
+  props.setProperty(propKey, String(newest));
+  return { sent: sent, skipped: skipped };
 }
 
+/* ───────── カード利用通知 ───────── */
+
 /** 1通処理する。'sent' / 'dup' / 'fake' / 'skip' を返す */
-function handleMessage(msg) {
-  if (!isGenuine(msg)) {
+function handleCardMessage(msg) {
+  if (!isGenuine(msg, CONFIG.CARD.DOMAIN)) {
     console.warn('本物か確認できへんメールを飛ばした: ' + msg.getSubject() + ' / ' + msg.getFrom());
     return 'fake';
   }
   const item = parseCardMail(msg.getPlainBody());
   if (!item) return 'skip';
-  item.receivedAt = msg.getDate().getTime();
-  return writeInbox(msg.getId(), item) ? 'sent' : 'dup';
-}
-
-/**
- * 本当に三井住友カードから来たメールかを、受信時の認証結果(DKIM/SPF)で確認する。
- * 迷惑メールフォルダには「送信元を偽った詐欺メール」も入るから、ここは必ず通す。
- */
-function isGenuine(msg) {
-  const raw = msg.getRawContent();
-  const head = raw.slice(0, raw.search(/\r?\n\r?\n/) > 0 ? raw.search(/\r?\n\r?\n/) : 20000);
-  const auth = (head.match(/^Authentication-Results:[\s\S]*?(?=\r?\n\S|(?![\s\S]))/gim) || []).join(' ').replace(/\s+/g, ' ');
-  const d = CONFIG.SENDER_DOMAIN.replace(/\./g, '\\.');
-  // ドメインの後ろに別の文字が続く「vpass.ne.jp.evil.com」みたいなのは弾く
-  const dkim = new RegExp('dkim=pass[^;]*header\\.(?:d|i)=@?(?:[\\w-]+\\.)*' + d + '(?![\\w.-])', 'i').test(auth);
-  const spf = new RegExp('spf=pass[^;]*smtp\\.mailfrom=(?:[^;\\s@]*@)?(?:[\\w-]+\\.)*' + d + '(?![\\w.-])', 'i').test(auth);
-  return dkim || spf;
+  return writeDoc('inbox', msg.getId(), {
+    date: item.date, shop: item.shop, amount: item.amount, card: item.card, cardRaw: item.cardRaw,
+    source: 'mail', receivedAt: msg.getDate().getTime(),
+  }) ? 'sent' : 'dup';
 }
 
 /** 本文から 日付・店名・金額・カード を抜き出す。読めんかったら null */
@@ -99,9 +99,8 @@ function parseCardMail(body) {
   // 取消・返品は取り込まへん(アプリで手で直してな)
   if (/取消|返品|キャンセル/.test(kind)) return null;
 
-  const ymd = date[1] + '-' + ('0' + date[2]).slice(-2) + '-' + ('0' + date[3]).slice(-2);
   return {
-    date: ymd,
+    date: ymd(date[1], date[2], date[3]),
     shop: shop,
     amount: Number(amount.replace(/,/g, '')),
     card: mapCard(cardRaw),
@@ -116,21 +115,103 @@ function mapCard(raw) {
   return raw || '';
 }
 
-/** Firestore の users/{UID}/inbox/{メールID} に書く。同じメールは二重に入らへん */
-function writeInbox(msgId, item) {
-  const url = 'https://firestore.googleapis.com/v1/projects/' + CONFIG.PROJECT_ID +
-    '/databases/(default)/documents/users/' + CONFIG.UID + '/inbox?documentId=' + encodeURIComponent(msgId);
-  const payload = {
-    fields: {
-      date: { stringValue: item.date },
-      shop: { stringValue: item.shop },
-      amount: { integerValue: String(item.amount) },
-      card: { stringValue: item.card },
-      cardRaw: { stringValue: item.cardRaw },
-      source: { stringValue: 'mail' },
-      receivedAt: { integerValue: String(item.receivedAt) },
-    },
+/* ───────── Amazon注文確認 ───────── */
+
+function handleAmazonMessage(msg) {
+  if (!isGenuine(msg, CONFIG.AMAZON.DOMAIN)) {
+    console.warn('本物か確認できへんAmazonメールを飛ばした: ' + msg.getSubject());
+    return 'fake';
+  }
+  const o = parseAmazonMail(msg.getPlainBody(), msg.getSubject());
+  if (!o) return 'skip';
+  return writeDoc('amazon', o.orderId || msg.getId(), {
+    date: Utilities.formatDate(msg.getDate(), 'Asia/Tokyo', 'yyyy-MM-dd'),
+    total: o.total, items: o.items, orderId: o.orderId, receivedAt: msg.getDate().getTime(),
+  }) ? 'sent' : 'dup';
+}
+
+/**
+ * 注文確認メールから 注文番号・合計金額・商品名 を抜き出す。
+ * Amazonはメールの形をちょくちょく変えるから、いくつかの書き方に対応させてある。
+ */
+function parseAmazonMail(body, subject) {
+  const text = String(body || '').normalize('NFKC').replace(/\r/g, '');
+  const lines = text.split('\n').map(function (l) { return l.trim(); });
+  const orderId = (text.match(/\b(\d{3}-\d{7}-\d{7})\b/) || [])[1] || '';
+
+  // 合計:「注文合計」「ご請求額」「お支払い金額」を優先、なければ「合計」
+  const total = findAmount(lines, /(注文合計|ご請求額|ご請求金額|お支払い?金額|支払い合計)/) ||
+                findAmount(lines, /(^|[^小])合計/);
+  if (!total) return null;
+
+  // 商品名:件名の「…」、数量の行の直前の行、「・」「*」で始まる行
+  const items = [];
+  const add = function (s) {
+    s = String(s || '').replace(/^[・*\-•]\s*/, '').replace(/\s+/g, ' ').trim();
+    if (s.length < 3 || s.length > 160) return;
+    if (/https?:|amazon\.co\.jp\/|注文|お届け|配送|合計|小計|ポイント|数量|価格|税|送料|ギフト|お支払|ご請求|販売|出品/.test(s)) return;
+    if (/^[\d,.\s¥円JPY]+$/.test(s)) return;
+    if (items.indexOf(s) < 0) items.push(s);
   };
+  const subj = String(subject || '').normalize('NFKC');
+  const sm = subj.match(/[「"“](.+?)[」"”]/);
+  if (sm) add(sm[1].replace(/\.{3}$|…$/, ''));
+  lines.forEach(function (l, i) {
+    if (/^(数量|個数)\s*[::]?\s*\d+/.test(l)) {
+      for (let j = i - 1; j >= Math.max(0, i - 3); j--) { if (lines[j]) { add(lines[j]); break; } }
+    }
+    if (/^[・*•]\s*\S/.test(l)) add(l);
+  });
+  return { orderId: orderId, total: total, items: items.slice(0, 5) };
+}
+
+/** ラベルに合う行(か次の行)にある金額を返す。複数あれば最後のもの */
+function findAmount(lines, labelRe) {
+  let found = 0;
+  lines.forEach(function (l, i) {
+    if (!labelRe.test(l)) return;
+    const cand = (l + ' ' + (lines[i + 1] || '')).match(/[¥￥]\s*([\d,]+)|([\d,]+)\s*(?:円|JPY)/);
+    if (cand) found = Number((cand[1] || cand[2]).replace(/,/g, '')) || found;
+  });
+  return found;
+}
+
+/* ───────── 共通 ───────── */
+
+function ymd(y, m, d) { return y + '-' + ('0' + m).slice(-2) + '-' + ('0' + d).slice(-2); }
+
+/** アプリのID。コードに書いてあればそれを覚えて、無ければ前に覚えたものを使う */
+function getUid() {
+  const props = PropertiesService.getScriptProperties();
+  if (CONFIG.UID && CONFIG.UID.indexOf('ここに') !== 0) {
+    props.setProperty('UID', CONFIG.UID);
+    return CONFIG.UID;
+  }
+  const saved = props.getProperty('UID');
+  if (!saved) throw new Error('CONFIG.UID にアプリのIDを貼ってな');
+  return saved;
+}
+
+/**
+ * 本当にその送信元から来たメールかを、受信時の認証結果(DKIM/SPF)で確認する。
+ * 迷惑メールフォルダには「送信元を偽った詐欺メール」も入るから、ここは必ず通す。
+ */
+function isGenuine(msg, domain) {
+  const raw = msg.getRawContent();
+  const end = raw.search(/\r?\n\r?\n/);
+  const head = raw.slice(0, end > 0 ? end : 20000);
+  const auth = (head.match(/^Authentication-Results:[\s\S]*?(?=\r?\n\S|(?![\s\S]))/gim) || []).join(' ').replace(/\s+/g, ' ');
+  const d = domain.replace(/\./g, '\\.');
+  // ドメインの後ろに別の文字が続く「vpass.ne.jp.evil.com」みたいなのは弾く
+  const dkim = new RegExp('dkim=pass[^;]*header\\.(?:d|i)=@?(?:[\\w-]+\\.)*' + d + '(?![\\w.-])', 'i').test(auth);
+  const spf = new RegExp('spf=pass[^;]*smtp\\.mailfrom=(?:[^;\\s@]*@)?(?:[\\w-]+\\.)*' + d + '(?![\\w.-])', 'i').test(auth);
+  return dkim || spf;
+}
+
+/** Firestore の users/{UID}/{col}/{id} に書く。同じIDは二重に入らへん(falseを返す) */
+function writeDoc(col, id, data) {
+  const url = 'https://firestore.googleapis.com/v1/projects/' + CONFIG.PROJECT_ID +
+    '/databases/(default)/documents/users/' + getUid() + '/' + col + '?documentId=' + encodeURIComponent(id);
   const res = UrlFetchApp.fetch(url, {
     method: 'post',
     contentType: 'application/json',
@@ -139,7 +220,7 @@ function writeInbox(msgId, item) {
       // GAS側のプロジェクトやなく、予算管理のFirebaseプロジェクトで処理してもらう
       'X-Goog-User-Project': CONFIG.PROJECT_ID,
     },
-    payload: JSON.stringify(payload),
+    payload: JSON.stringify({ fields: toFields(data) }),
     muteHttpExceptions: true,
   });
   const code = res.getResponseCode();
@@ -148,60 +229,85 @@ function writeInbox(msgId, item) {
   throw new Error('Firestoreへの書き込み失敗 ' + code + ': ' + res.getContentText());
 }
 
+function toFields(obj) {
+  const f = {};
+  Object.keys(obj).forEach(function (k) { f[k] = toValue(obj[k]); });
+  return f;
+}
+function toValue(v) {
+  if (Array.isArray(v)) return { arrayValue: { values: v.map(toValue) } };
+  if (typeof v === 'number') return Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v };
+  return { stringValue: String(v == null ? '' : v) };
+}
+
 /**
- * 過去の分をまとめて取り込む(1回だけ手で実行)。
+ * 過去の分をまとめて取り込む(手で実行)。
  * FROM の日付以降のメールが対象。変えたらどこまで遡るか変えられる。同じメールは二重に入らへん。
  * ※ 通知メールをオンにする前の分はメールが無いから、アプリの「カード明細のCSVを読み込む」で入れてな
  */
 function importPastMails() {
   const FROM = '2026/11/01';
   const after = Utilities.formatDate(new Date(new Date(FROM).getTime() - 864e5), 'Asia/Tokyo', 'yyyy/MM/dd');
-  let sent = 0, dup = 0, fake = 0, skip = 0, start = 0;
-  while (true) {
-    const threads = GmailApp.search(CONFIG.QUERY + ' after:' + after, start, 100);
-    if (!threads.length) break;
-    threads.forEach(function (th) {
-      th.getMessages().forEach(function (msg) {
-        const r = handleMessage(msg);
-        if (r === 'sent') sent++; else if (r === 'dup') dup++; else if (r === 'fake') fake++; else skip++;
+  [['カード', CONFIG.CARD.QUERY, handleCardMessage], ['Amazon', CONFIG.AMAZON.QUERY, handleAmazonMessage]].forEach(function (job) {
+    let sent = 0, dup = 0, fake = 0, skip = 0, start = 0;
+    while (true) {
+      const threads = GmailApp.search(job[1] + ' after:' + after, start, 100);
+      if (!threads.length) break;
+      threads.forEach(function (th) {
+        th.getMessages().forEach(function (msg) {
+          const r = job[2](msg);
+          if (r === 'sent') sent++; else if (r === 'dup') dup++; else if (r === 'fake') fake++; else skip++;
+        });
       });
-    });
-    start += threads.length;
-    if (threads.length < 100) break;
-  }
-  console.log(FROM + '以降:送信 ' + sent + '件 / 送信済み ' + dup + '件 / 偽物っぽい ' + fake + '件 / 読めんかった ' + skip + '件');
+      start += threads.length;
+      if (threads.length < 100) break;
+    }
+    console.log(job[0] + ' ' + FROM + '以降:送信 ' + sent + '件 / 送信済み ' + dup + '件 / 偽物っぽい ' + fake + '件 / 読めんかった ' + skip + '件');
+  });
 }
 
 /* ───────── 確認用 ───────── */
 
-/** ① まずこれを実行:最新の利用通知メールを1通読んで、解析結果をログに出す(送信はせえへん) */
+/** 最新の利用通知メールを1通読んで、解析結果をログに出す(送信はせえへん) */
 function testLatestMail() {
-  const th = GmailApp.search(CONFIG.QUERY, 0, 1);
-  if (!th.length) { console.log('該当メールなし。QUERY を見直してな'); return; }
+  dumpLatest(CONFIG.CARD, function (m) { return parseCardMail(m.getPlainBody()); }, 600);
+}
+
+/** 最新のAmazon注文メールを1通読んで、解析結果をログに出す(送信はせえへん) */
+function testLatestAmazon() {
+  dumpLatest(CONFIG.AMAZON, function (m) { return parseAmazonMail(m.getPlainBody(), m.getSubject()); }, 1500);
+}
+
+function dumpLatest(conf, parse, len) {
+  const th = GmailApp.search(conf.QUERY, 0, 1);
+  if (!th.length) { console.log('該当メールなし'); return; }
   const msgs = th[0].getMessages();
   const last = msgs[msgs.length - 1];
-  const body = last.getPlainBody();
-  console.log('--- 本物チェック --- ' + (isGenuine(last) ? 'OK' : 'NG(認証が確認できへん)'));
-  console.log('--- 本文(先頭600文字) ---\n' + body.slice(0, 600));
-  console.log('--- 解析結果 ---\n' + JSON.stringify(parseCardMail(body), null, 2));
+  console.log('--- 件名 --- ' + last.getSubject());
+  console.log('--- 本物チェック --- ' + (isGenuine(last, conf.DOMAIN) ? 'OK' : 'NG(認証が確認できへん)'));
+  console.log('--- 本文(先頭' + len + '文字) ---\n' + last.getPlainBody().slice(0, len));
+  console.log('--- 解析結果 ---\n' + JSON.stringify(parse(last), null, 2));
 }
 
-/** ② 書き込みテスト:ダミーを1件アプリに送る(アプリで「スキップ」して消してな) */
+/** 書き込みテスト:ダミーを1件アプリに送る(アプリで「スキップ」して消してな) */
 function testWriteDummy() {
-  writeInbox('test-' + Date.now(), {
+  writeDoc('inbox', 'test-' + Date.now(), {
     date: Utilities.formatDate(new Date(), 'Asia/Tokyo', 'yyyy-MM-dd'),
-    shop: 'テスト送信(スキップしてな)', amount: 1, card: '', cardRaw: '', receivedAt: Date.now(),
+    shop: 'テスト送信(スキップしてな)', amount: 1, card: '', cardRaw: '', source: 'mail', receivedAt: Date.now(),
   });
-  console.log('送ったで。アプリのホームに「メールから1件」が出たら成功');
+  console.log('送ったで。アプリのホームに「取込待ちが1件」が出たら成功');
 }
 
-/** ③ 10分ごとの自動実行をセット(1回だけ実行すればOK) */
+/** 10分ごとの自動実行をセット(1回だけ実行すればOK) */
 function setupTrigger() {
   ScriptApp.getProjectTriggers().forEach(function (t) {
     if (t.getHandlerFunction() === 'importCardMails') ScriptApp.deleteTrigger(t);
   });
   ScriptApp.newTrigger('importCardMails').timeBased().everyMinutes(10).create();
   // 初回は「今から後」のメールだけ取る(過去分をドバッと入れへんように)
-  PropertiesService.getScriptProperties().setProperty('lastTime', String(Date.now()));
+  const props = PropertiesService.getScriptProperties();
+  if (!props.getProperty('lastTime')) props.setProperty('lastTime', String(Date.now()));
+  if (!props.getProperty('lastTimeAmazon')) props.setProperty('lastTimeAmazon', String(Date.now()));
+  getUid();
   console.log('10分ごとに動くようにしたで');
 }

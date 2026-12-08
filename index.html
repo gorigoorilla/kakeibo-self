@@ -182,6 +182,14 @@ button,input,select{font-family:inherit;}
 .ix-btn{height:40px;border-radius:12px;border:none;font-size:13px;font-weight:700;cursor:pointer;}
 .ix-btn.skip{background:transparent;color:var(--t3);border:1px solid var(--bd);}
 .ix-btn.ok{background:var(--acc);color:var(--acc-ink);}
+.ix-items{font-size:12px;color:var(--t2);background:var(--sur3);border-radius:10px;padding:8px 10px;margin:-2px 0 10px;line-height:1.5;word-break:break-all;}
+.ix-items.muted{color:var(--t3);background:transparent;border:1px dashed var(--bd);}
+.inbox-banner.uncat{background:var(--sur);border-color:var(--bd2);}
+.inbox-banner.uncat .ib-ico{background:var(--sur3);color:var(--t1);}
+.inbox-banner.uncat .ib-sub,.inbox-banner.uncat .ib-arrow{color:var(--t2);}
+.uc{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--bd);}
+.uc:last-child{border-bottom:none;}
+.uc .ix-sel{width:110px;flex-shrink:0;}
 .uid-box{display:flex;gap:8px;align-items:center;margin-top:10px;}
 .uid-val{flex:1;min-width:0;font-family:ui-monospace,Menlo,monospace;font-size:12px;background:var(--sur2);border-radius:12px;padding:11px 12px;color:var(--t2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .set-note{font-size:12px;color:var(--t3);line-height:1.7;}
@@ -336,6 +344,11 @@ button,input,select{font-family:inherit;}
       <div class="inbox-banner" id="inbox-banner">
         <div class="ib-ico">📩</div>
         <div class="ib-body"><div class="ib-title" id="ib-title"></div><div class="ib-sub">タップして確認・追加</div></div>
+        <div class="ib-arrow">›</div>
+      </div>
+      <div class="inbox-banner uncat" id="uncat-banner">
+        <div class="ib-ico">❓</div>
+        <div class="ib-body"><div class="ib-title" id="uc-title"></div><div class="ib-sub">タップしてカテゴリを付ける</div></div>
         <div class="ib-arrow">›</div>
       </div>
       <!-- カード別 -->
@@ -553,6 +566,17 @@ button,input,select{font-family:inherit;}
   </div>
 </div>
 
+<!-- 未分類モーダル -->
+<div class="modal-bg" id="uncat-modal-bg">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <button class="modal-close" id="uncat-modal-close">×</button>
+    <div class="modal-title">❓ 未分類を整理</div>
+    <div class="set-note" style="text-align:center;margin:-8px 0 14px;">カテゴリを選んだらすぐ保存。店名も覚えるで。</div>
+    <div id="uncat-list"></div>
+  </div>
+</div>
+
 <!-- 日付詳細モーダル -->
 <div class="modal-bg" id="day-modal-bg">
   <div class="modal">
@@ -577,7 +601,7 @@ const provider=new GoogleAuthProvider();
 
 let uid=null,cy=new Date().getFullYear(),cm=new Date().getMonth();
 let curTab='home',records=[],pieInst=null,unsubscribe=null,editingId=null;
-let inbox=[],unsubInbox=null;
+let inbox=[],unsubInbox=null,amazonOrders=[],unsubAmazon=null;
 let settings={
   expCats:['食費','交通費','日用品','外食','医療費','娯楽','被服費','サブスク','その他'],
   cards:['現金','クレジットカード'],
@@ -586,7 +610,8 @@ let settings={
   fixedExp:[]
 };
 
-const CI={食費:'🍚',交通費:'🚃',日用品:'🧴',外食:'🍜',医療費:'💊',娯楽:'🎮',被服費:'👕',サブスク:'📱',その他:'📦'};
+const CI={食費:'🍚',交通費:'🚃',日用品:'🧴',外食:'🍜',医療費:'💊',娯楽:'🎮',被服費:'👕',サブスク:'📱',その他:'📦',未分類:'❓'};
+const UNCAT='未分類';
 const COLORS=['#c8f560','#7dd3fc','#f9a8d4','#fcd34d','#a78bfa','#5eead4','#fb923c','#93c5fd','#fda4af','#86efac'];
 
 function fmt(n){return'¥'+Math.round(n).toLocaleString();}
@@ -641,6 +666,7 @@ onAuthStateChanged(auth,async user=>{
     loginDone=false;uid=null;
     if(unsubscribe){unsubscribe();unsubscribe=null;}
     if(unsubInbox){unsubInbox();unsubInbox=null;}
+    if(unsubAmazon){unsubAmazon();unsubAmazon=null;}
     document.getElementById('loading').style.display='none';
     document.getElementById('app').style.display='none';
     document.getElementById('login-screen').style.display='flex';
@@ -778,6 +804,7 @@ function renderHome(){
   }
   renderCardsGrid();
   renderRecentList();
+  renderUncatBanner();
 }
 function renderCardsGrid(){
   const grid=document.getElementById('cards-grid');
@@ -1057,41 +1084,124 @@ function looksFixed(shop){
 }
 function subscribeInbox(){
   if(!uid)return;if(unsubInbox)unsubInbox();
+  if(unsubAmazon)unsubAmazon();
+  unsubAmazon=onSnapshot(collection(db,'users',uid,'amazon'),snap=>{
+    amazonOrders=snap.docs.map(d=>({id:d.id,...d.data()}));renderInbox();
+  },()=>{});
   unsubInbox=onSnapshot(inboxCol(),snap=>{
     inbox=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
     renderInbox();
   },()=>{});
 }
+// 商品名からカテゴリ(Amazonの中身用)
+const ITEM_RULES=[
+  ['おむつ|オムツ|パンパース|メリーズ|ムーニー|グーン|マミーポコ|おしりふき|洗剤|柔軟剤|ティッシュ|トイレットペーパー|キッチンペーパー|シャンプー|コンディショナー|ボディソープ|ハンドソープ|歯ブラシ|歯磨き|ゴミ袋|ゴミ袋|ラップ|ジップロック|電池|スポンジ|ハンガー|収納|タオル|ボトル|食器|フライパン|鍋|掃除|ウェットシート|保存容器|ケーブル|充電器|USB','日用品'],
+  ['米|お米|ミネラルウォーター|天然水|飲料|コーヒー|お茶|緑茶|麦茶|ビール|ジュース|炭酸水|お菓子|スナック|チョコ|ラーメン|パスタ|レトルト|カレー|調味料|醤油|味噌|プロテイン|ナッツ|離乳食|ベビーフード|ミルク|粉ミルク','食費'],
+  ['本|コミック|漫画|マンガ|KINDLE|文庫|雑誌|ゲーム|NINTENDO|SWITCH|おもちゃ|玩具|トミカ|プラレール|アンパンマン|レゴ|LEGO|ブロック|絵本|知育|フィギュア|BE@RBRICK|ベアブリック|ギター|弦|ピック|エフェクター|DVD|BLU-RAY|CD','娯楽'],
+  ['Tシャツ|シャツ|パーカー|ジャケット|コート|ズボン|パンツ|ジーンズ|靴下|ソックス|スニーカー|シューズ|靴|帽子|キャップ|ベルト|下着|肌着|ロンパース|ベビー服','被服費'],
+  ['医薬品|風邪薬|目薬|湿布|絆創膏|体温計|マスク|消毒|サプリ|ビタミン','医療費'],
+  ['PRIME|プライム','サブスク'],
+];
+function guessItemCat(items){
+  const n=normShop((items||[]).join(' '));if(!n)return null;
+  for(const r of settings.mailRules||[]){if(r.kw&&n.includes(r.kw)&&settings.expCats.includes(r.cat))return r.cat;}
+  for(const [kws,cat] of ITEM_RULES){if(settings.expCats.includes(cat)&&kws.split('|').some(k=>n.includes(normShop(k))))return cat;}
+  return null;
+}
+const isAmazonShop=shop=>/AMAZON|アマゾン/.test(normShop(shop));
+const isGenericShop=shop=>/加盟店$|^(VISA|MASTERCARD|JCB|AMEX)\b/.test(normShop(shop));
+// Amazonのカード利用に、同じ金額で日付が近い注文をくっつける(注文日の1日前〜10日後に請求)
+function matchAmazon(list){
+  const used=new Set(),res={};
+  [...list].sort((a,b)=>String(a.date).localeCompare(String(b.date))).forEach(it=>{
+    if(!isAmazonShop(it.shop))return;
+    const t=new Date(it.date+'T12:00:00').getTime();
+    let best=null,bestGap=1e18;
+    amazonOrders.forEach(o=>{
+      if(used.has(o.id)||Number(o.total)!==Number(it.amount))return;
+      const gap=t-new Date(o.date+'T12:00:00').getTime();
+      if(gap<-864e5||gap>10*864e5)return;
+      if(Math.abs(gap)<bestGap){best=o;bestGap=Math.abs(gap);}
+    });
+    if(best){used.add(best.id);res[it.id]=best;}
+  });
+  return res;
+}
+function itemsNote(items){const a=(items||[]).filter(Boolean);if(!a.length)return '';return 'Amazon: '+a[0].slice(0,40)+(a.length>1?` ほか${a.length-1}点`:'');}
+function catOptions(sel){const cats=settings.expCats.includes(UNCAT)?settings.expCats:[...settings.expCats,UNCAT];return cats.map(c=>`<option${c===sel?' selected':''}>${esc(c)}</option>`).join('');}
 function renderInbox(){
   const n=inbox.length;
   document.getElementById('inbox-banner').classList.toggle('on',n>0);
   document.getElementById('ib-title').textContent=`取込待ちが ${n}件 あるで`;
+  renderUncatBanner();
   const list=document.getElementById('inbox-list');if(!list)return;
   if(!n){list.innerHTML='<div class="empty">取込待ちはないで 👍</div>';document.getElementById('inbox-all').style.display='none';return;}
   document.getElementById('inbox-all').style.display='';
+  const am=matchAmazon(inbox);
   list.innerHTML=inbox.map(it=>{
-    const g=guessCat(it.shop),cat=g||settings.expCats[settings.expCats.length-1];
+    const o=am[it.id];
+    const g=o?(guessItemCat(o.items)||guessCat((o.items||[]).join(' '))):guessCat(it.shop);
+    const cat=g||UNCAT;
     const card=guessCard(it.card);
     const [,M,D]=String(it.date||'').split('-').map(Number);
     const isDup=it.maybeDup||looksFixed(it.shop);
     const dup=isDup?`<div style="color:var(--yellow);font-weight:700;margin-top:2px;">⚠ ${it.maybeDup?'同じ日・同じ金額の記録あり':'固定費と重複かも'}</div>`:'';
-    return `<div class="ix" data-id="${esc(it.id)}" data-guess="${esc(g||'')}" data-dup="${isDup?1:''}">
+    const amz=o?`<div class="ix-items">🛒 ${esc((o.items||[]).join(' / ')||'(商品名が読めへんかった)')}</div>`
+      :(isAmazonShop(it.shop)?'<div class="ix-items muted">🛒 注文メールがまだ見つからへん</div>'
+      :(isGenericShop(it.shop)?'<div class="ix-items muted">🏷 店名は後日カード明細CSVで分かるで</div>':''));
+    return `<div class="ix" data-id="${esc(it.id)}" data-guess="${esc(g||'')}" data-dup="${isDup?1:''}" data-order="${o?esc(o.id):''}" data-note="${o?esc(itemsNote(o.items)):''}">
       <div class="ix-top">
         <div class="rec-ico" style="width:40px;height:40px;font-size:18px;">${catIcon(cat)}</div>
         <div class="ix-body"><div class="ix-shop">${esc(it.shop||'(店名なし)')}</div><div class="ix-meta">${M||'?'}/${D||'?'} ・ ${esc(it.card||'カード不明')}${dup}</div></div>
         <div class="ix-amt">-${fmt(it.amount||0)}</div>
       </div>
+      ${amz}
       <div class="ix-sels">
-        <select class="ix-sel ix-cat${g?' guessed':''}">${settings.expCats.map(c=>`<option${c===cat?' selected':''}>${esc(c)}</option>`).join('')}</select>
+        <select class="ix-sel ix-cat${g?' guessed':''}">${catOptions(cat)}</select>
         <select class="ix-sel ix-card">${(settings.cards||[]).map(c=>`<option${c===card?' selected':''}>${esc(c)}</option>`).join('')}</select>
       </div>
       <div class="ix-btns"><button class="ix-btn skip" data-act="skip">スキップ</button><button class="ix-btn ok" data-act="ok">✓ 追加</button></div>
     </div>`;
   }).join('');
 }
+function renderUncatBanner(){
+  const el=document.getElementById('uncat-banner');if(!el)return;
+  const n=records.filter(r=>r.cat===UNCAT).length;
+  el.classList.toggle('on',n>0);
+  document.getElementById('uc-title').textContent=`未分類が ${n}件 あるで`;
+}
+function renderUncatList(){
+  const items=records.filter(r=>r.cat===UNCAT);
+  const box=document.getElementById('uncat-list');
+  if(!items.length){box.innerHTML='<div class="empty">ぜんぶ片付いたで 👍</div>';return;}
+  const cats=settings.expCats.filter(c=>c!==UNCAT);
+  box.innerHTML=items.map(r=>{const d=new Date(r.createdAt);return `<div class="uc" data-id="${esc(r.id)}">
+    <div class="ix-body"><div class="ix-shop">${esc(r.note||r.shop||'(メモなし)')}</div><div class="ix-meta">${d.getMonth()+1}/${d.getDate()} ・ ${esc(r.card||'')} ・ ${fmt(r.amount)}</div></div>
+    <select class="ix-sel"><option value="">選ぶ…</option>${cats.map(c=>`<option>${esc(c)}</option>`).join('')}</select>
+  </div>`;}).join('');
+}
+document.getElementById('uncat-banner').addEventListener('click',()=>{renderUncatList();document.getElementById('uncat-modal-bg').classList.add('on');});
+document.getElementById('uncat-modal-close').addEventListener('click',()=>document.getElementById('uncat-modal-bg').classList.remove('on'));
+document.getElementById('uncat-modal-bg').addEventListener('click',e=>{if(e.target.id==='uncat-modal-bg')e.target.classList.remove('on');});
+document.getElementById('uncat-list').addEventListener('change',async e=>{
+  const sel=e.target.closest('select');if(!sel||!sel.value)return;
+  const row=sel.closest('.uc');const r=records.find(x=>x.id===row.dataset.id);if(!r)return;
+  try{
+    await updateDoc(doc(db,'users',uid,'records',r.id),{cat:sel.value});
+    const key=String(r.note||'').startsWith('Amazon: ')?r.note.replace(/^Amazon: /,'').replace(/ ほか\d+点$/,''):(r.note||r.shop);
+    learnRule(key,sel.value);
+    row.style.opacity='.35';setTimeout(()=>row.remove(),250);
+    toast(`${sel.value} にしたで ✓`);
+  }catch(err){toast('保存に失敗しました');}
+});
+// 「未分類」をカテゴリ一覧に入れとく(使うときだけ)
+async function ensureUncat(){
+  if(settings.expCats.includes(UNCAT))return false;
+  settings.expCats.push(UNCAT);applySettings();return true;
+}
 // メモ・店名とカテゴリの組み合わせを覚える(推測と違うときだけ)
 function learnRule(shop,cat){
-  shop=String(shop||'').trim();if(shop.length<2||!cat||guessCat(shop)===cat)return;
+  shop=String(shop||'').trim();if(shop.length<2||!cat||cat===UNCAT||isAmazonShop(shop)||isGenericShop(shop)||guessCat(shop)===cat)return;
   const kw=ruleKey(shop);
   settings.mailRules=(settings.mailRules||[]).filter(r=>r.kw!==kw);
   settings.mailRules.unshift({kw,cat});
@@ -1101,17 +1211,24 @@ async function takeInbox(el,{save=true}={}){
   const it=inbox.find(x=>x.id===el.dataset.id);if(!it)return false;
   const cat=el.querySelector('.ix-cat').value,card=el.querySelector('.ix-card').value;
   const d=new Date(it.date||todayStr());
-  await addDoc(recCol(),{amount:Number(it.amount)||0,cat,card,note:it.shop||'',year:d.getFullYear(),month:d.getMonth(),createdAt:d.getTime()+43200000,source:'mail'});
+  let changed=false;
+  if(cat===UNCAT)changed=await ensureUncat()||changed;
+  const note=el.dataset.note||it.shop||'';
+  await addDoc(recCol(),{amount:Number(it.amount)||0,cat,card,note,shop:it.shop||'',year:d.getFullYear(),month:d.getMonth(),createdAt:d.getTime()+43200000,source:it.source||'mail'});
   await deleteDoc(doc(db,'users',uid,'inbox',it.id));
-  // 推測とちゃうカテゴリを選んだら覚える
-  if(cat!==el.dataset.guess&&it.shop){
-    const kw=ruleKey(it.shop);
-    settings.mailRules=(settings.mailRules||[]).filter(r=>r.kw!==kw);
-    settings.mailRules.unshift({kw,cat});
-    if(save)await setDoc(settingsDoc(),settings);
-    return true;
+  if(el.dataset.order)await deleteDoc(doc(db,'users',uid,'amazon',el.dataset.order)).catch(()=>{});
+  // 推測とちゃうカテゴリを選んだら覚える(Amazonは商品名、ほかは店名で)
+  let learned=false;
+  if(cat!==el.dataset.guess&&cat!==UNCAT){
+    const key=el.dataset.order?(note.replace(/^Amazon: /,'').replace(/ ほか\d+点$/,'')):it.shop;
+    if(key&&!(isAmazonShop(key)||isGenericShop(key))){
+      const kw=ruleKey(key);
+      settings.mailRules=(settings.mailRules||[]).filter(r=>r.kw!==kw);
+      settings.mailRules.unshift({kw,cat});learned=changed=true;
+    }
   }
-  return false;
+  if(changed&&save)await setDoc(settingsDoc(),settings);
+  return changed;
 }
 document.getElementById('inbox-banner').addEventListener('click',()=>{renderInbox();document.getElementById('inbox-modal-bg').classList.add('on');});
 document.getElementById('inbox-modal-close').addEventListener('click',()=>document.getElementById('inbox-modal-bg').classList.remove('on'));
@@ -1206,22 +1323,50 @@ function vpassRows(text){
 async function pushToInbox(items,{card,source}){
   const impDoc=doc(db,'users',uid,'meta','imported');
   const snap=await getDoc(impDoc);const done=snap.exists()?(snap.data().ids||{}):{};
-  const fresh=items.filter(it=>!done[it.id]&&!inbox.some(x=>x.id===it.id));
-  // 対象の月の記録を読んで、同じ日±1日・同じ金額があれば「かぶってるかも」
+  let fresh=items.filter(it=>!done[it.id]&&!inbox.some(x=>x.id===it.id));
+  // 対象の月の記録を読む
   const months={};fresh.forEach(it=>{const [y,m]=it.date.split('-').map(Number);months[y+'-'+(m-1)]=[y,m-1];});
   const recs=[];
   for(const [y,m] of Object.values(months)){
     const qs=await getDocs(query(recCol(),where('year','==',y),where('month','==',m)));
-    qs.forEach(d=>recs.push(d.data()));
+    qs.forEach(d=>recs.push({id:d.id,...d.data()}));
   }
+  const near=(t,it)=>Math.abs(t-new Date(it.date+'T12:00:00').getTime())<2.6*864e5;
+  // カード明細:通知メールで「Mastercard加盟店」みたいな仮の名前で入ってる分を、本当の店名に書き換える
+  let fixed=0;
+  if(source==='card-csv'){
+    const usedR=new Set(),usedI=new Set(),rest=[];
+    for(const it of fresh){
+      const real=it.shop;
+      const r=recs.find(r=>!usedR.has(r.id)&&Number(r.amount)===Number(it.amount)&&isGenericShop(r.shop||r.note)&&near(r.createdAt||0,it));
+      if(r){
+        usedR.add(r.id);
+        const upd={shop:real};
+        if(!r.note||isGenericShop(r.note))upd.note=real;
+        if(r.cat===UNCAT){const g=guessCat(real);if(g)upd.cat=g;}
+        await updateDoc(doc(db,'users',uid,'records',r.id),upd);
+        done[it.id]=1;fixed++;continue;
+      }
+      const x=inbox.find(x=>!usedI.has(x.id)&&Number(x.amount)===Number(it.amount)&&isGenericShop(x.shop)&&near(new Date(x.date+'T12:00:00').getTime(),it));
+      if(x){usedI.add(x.id);await updateDoc(doc(db,'users',uid,'inbox',x.id),{shop:real,shopRaw:x.shop});done[it.id]=1;fixed++;continue;}
+      // 通知メールからもう入ってる(記録済み or 取込待ち)分は、明細と同じものやから飛ばす
+      const r2=recs.find(r=>!usedR.has(r.id)&&r.source==='mail'&&Number(r.amount)===Number(it.amount)&&near(r.createdAt||0,it));
+      if(r2){usedR.add(r2.id);done[it.id]=1;continue;}
+      const x2=inbox.find(x=>!usedI.has(x.id)&&x.source==='mail'&&Number(x.amount)===Number(it.amount)&&near(new Date(x.date+'T12:00:00').getTime(),it));
+      if(x2){usedI.add(x2.id);done[it.id]=1;continue;}
+      rest.push(it);
+    }
+    fresh=rest;
+  }
+  // 同じ日±1日・同じ金額の記録があれば「かぶってるかも」
   for(const it of fresh){
     const t=new Date(it.date+'T12:00:00').getTime();
     const dup=recs.some(r=>Number(r.amount)===Number(it.amount)&&Math.abs((r.createdAt||0)-t)<1.6*864e5);
     await setDoc(doc(db,'users',uid,'inbox',it.id),{date:it.date,shop:it.shop,amount:it.amount,card:it.card||card||'',cardRaw:it.way||'',source,receivedAt:Date.now(),maybeDup:dup});
     done[it.id]=1;
   }
-  if(fresh.length)await setDoc(impDoc,{ids:done});
-  return {added:fresh.length,skipped:items.length-fresh.length};
+  if(fresh.length||fixed)await setDoc(impDoc,{ids:done});
+  return {added:fresh.length,fixed,skipped:items.length-fresh.length-fixed};
 }
 async function handleCsv(e,kind){
   const file=e.target.files[0];e.target.value='';if(!file)return;
@@ -1235,7 +1380,8 @@ async function handleCsv(e,kind){
       const {items,card}=vpassRows(text);if(!items.length){toast('カード明細として読まれへんかった');return;}
       res=await pushToInbox(items,{card:guessCard(card),source:'card-csv'});
     }
-    toast(res.added?`${res.added}件 を取込待ちに入れたで`+(res.skipped?`(${res.skipped}件は読込済み)`:''):'新しい分はなかったで');
+    const parts=[];if(res.added)parts.push(`${res.added}件 を取込待ちに`);if(res.fixed)parts.push(`${res.fixed}件 の店名を本当の名前に直した`);
+    toast(parts.length?parts.join('、')+'で'+(res.skipped?`(${res.skipped}件は読込済み)`:''):'新しい分はなかったで');
     if(res.added)setTimeout(()=>{renderInbox();document.getElementById('inbox-modal-bg').classList.add('on');},400);
   }catch(err){console.error(err);toast('読み込みに失敗しました');}
 }

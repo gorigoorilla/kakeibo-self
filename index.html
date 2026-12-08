@@ -1124,9 +1124,12 @@ function matchAmazon(list){
     let best=null,bestGap=1e18;
     amazonOrders.forEach(o=>{
       if(used.has(o.id)||Number(o.total)!==Number(it.amount))return;
-      const gap=t-new Date(o.date+'T12:00:00').getTime();
-      if(gap<-864e5||gap>10*864e5)return;
-      if(Math.abs(gap)<bestGap){best=o;bestGap=Math.abs(gap);}
+      // 注文日か発送日のどっちかに近ければOK(請求は注文時のことも発送時のこともある)
+      [o.date,o.shipDate].filter(Boolean).forEach(dd=>{
+        const gap=t-new Date(dd+'T12:00:00').getTime();
+        if(gap<-864e5||gap>10*864e5)return;
+        if(Math.abs(gap)<bestGap){best=o;bestGap=Math.abs(gap);}
+      });
     });
     if(best){used.add(best.id);res[it.id]=best;}
   });

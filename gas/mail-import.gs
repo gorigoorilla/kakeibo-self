@@ -29,6 +29,11 @@ const CONFIG = {
     QUERY: 'in:anywhere from:auto-confirm@amazon.co.jp',
     DOMAIN: 'amazon.co.jp',
   },
+  // 発送済みメール(注文済みメールが来てへん注文もこっちで拾う)
+  AMAZON_SHIP: {
+    QUERY: 'in:anywhere from:amazon.co.jp subject:発送',
+    DOMAIN: 'amazon.co.jp',
+  },
 
   // メール本文の「ご利用カード:」に含まれる文字 → アプリでのカード名
   // 上から順に見て、最初に当てはまったものを使う
@@ -46,7 +51,9 @@ function importCardMails() {
   // Amazonは初めて動くときは2日前から(過去分は importPastMails で)
   if (!props.getProperty('lastTimeAmazon')) props.setProperty('lastTimeAmazon', String(Date.now() - 2 * 864e5));
   const b = scanNew('lastTimeAmazon', CONFIG.AMAZON.QUERY, handleAmazonMessage);
-  console.log('カード:送信 ' + a.sent + '件 / 飛ばした ' + a.skipped + '件  Amazon:送信 ' + b.sent + '件 / 飛ばした ' + b.skipped + '件');
+  if (!props.getProperty('lastTimeAmazonShip')) props.setProperty('lastTimeAmazonShip', String(Date.now() - 2 * 864e5));
+  const c = scanNew('lastTimeAmazonShip', CONFIG.AMAZON_SHIP.QUERY, handleAmazonShipMessage);
+  console.log('カード:送信 ' + a.sent + '件 / 飛ばした ' + a.skipped + '件  Amazon注文:送信 ' + b.sent + '件  Amazon発送:送信 ' + c.sent + '件');
 }
 
 /** 前回より後に届いたメールだけ処理する */
@@ -118,21 +125,47 @@ function mapCard(raw) {
 /* ───────── Amazon注文確認 ───────── */
 
 function handleAmazonMessage(msg) {
+  return handleAmazonAny(msg, 'order');
+}
+function handleAmazonShipMessage(msg) {
+  return handleAmazonAny(msg, 'ship');
+}
+function handleAmazonAny(msg, kind) {
   if (!isGenuine(msg, CONFIG.AMAZON.DOMAIN)) {
     console.warn('本物か確認できへんAmazonメールを飛ばした: ' + msg.getSubject());
     return 'fake';
   }
+  // 1通に注文が何件も入ってることがある(まとめて買ったとき)から、注文ごとに分けて送る
   const orders = parseAmazonMail(msg.getPlainBody(), msg.getSubject());
   if (!orders.length) return 'skip';
-  // 1通に注文が何件も入ってることがある(まとめて買ったとき)から、注文ごとに分けて送る
-  // 前に間違って送った分も直せるように、同じ注文番号は上書きする
-  orders.forEach(function (o, i) {
-    upsertDoc('amazon', o.orderId || (msg.getId() + '-' + i), {
-      date: Utilities.formatDate(msg.getDate(), 'Asia/Tokyo', 'yyyy-MM-dd'),
-      total: o.total, items: o.items, orderId: o.orderId, receivedAt: msg.getDate().getTime(),
-    });
-  });
+  const day = Utilities.formatDate(msg.getDate(), 'Asia/Tokyo', 'yyyy-MM-dd');
+  orders.forEach(function (o, i) { mergeAmazon(o.orderId || (msg.getId() + '-' + i), o, day, kind, msg.getDate().getTime()); });
   return 'sent';
+}
+
+/**
+ * 注文番号ごとに1つにまとめる(注文済みと発送済みで重複させへん)。
+ * - まだ無い → 作る
+ * - 同じ注文番号で金額も同じ → 商品名を合体して上書き
+ * - 同じ注文番号で金額が違う(分けて発送されたとき)→ 「注文番号-金額」で別に持つ
+ */
+function mergeAmazon(orderId, o, day, kind, t) {
+  let id = orderId;
+  let cur = readDoc('amazon', id);
+  if (cur && Number(cur.total) !== Number(o.total)) {
+    id = orderId + '-' + o.total;
+    cur = readDoc('amazon', id);
+  }
+  const items = (cur && cur.items || []).slice();
+  o.items.forEach(function (x) { if (items.indexOf(x) < 0) items.push(x); });
+  const data = {
+    date: cur && cur.date && cur.date < day ? cur.date : day, // 早いほう(注文日)
+    total: o.total, items: items.slice(0, 6), orderId: orderId,
+    receivedAt: Math.max(Number(cur && cur.receivedAt) || 0, t),
+  };
+  const ship = kind === 'ship' ? day : (cur && cur.shipDate) || '';
+  if (ship) data.shipDate = ship;
+  upsertDoc('amazon', id, data);
 }
 
 /**
@@ -156,8 +189,18 @@ function parseAmazonMail(body, subject) {
   sections.forEach(function (sec) {
     const orderId = ((sec.slice(0, 3).join(' ').match(/(\d{3}-\d{7}-\d{7})/)) || [])[1] || '';
     // 合計:「注文合計」「ご請求額」「お支払い金額」を優先、なければ「合計」
-    const total = findAmount(sec, /(注文合計|ご請求額|ご請求金額|お支払い?金額|支払い合計)/) ||
-                  findAmount(sec, /(^|[^小])合計/);
+    let total = findAmount(sec, /(注文合計|ご請求額|ご請求金額|お支払い?金額|支払い合計)/) ||
+                findAmount(sec, /(^|[^小])合計/);
+    // 合計が書いてないメール(発送済みなど)は、商品ごとの金額を足す
+    if (!total) {
+      sec.forEach(function (l, i) {
+        if (!/^(数量|個数)\s*[::]?\s*\d+/.test(l)) return;
+        for (let j = i; j <= Math.min(sec.length - 1, i + 2); j++) {
+          const m = sec[j].match(/[¥￥]\s*([\d,]+)|([\d,]+)\s*(?:円|JPY)/);
+          if (m) { total += Number((m[1] || m[2]).replace(/,/g, '')) || 0; break; }
+        }
+      });
+    }
     if (!total) return;
     const items = [];
     // 商品名は「・」「*」で始まる行か、「数量」の直前の行だけを拾う。
@@ -253,6 +296,30 @@ function writeDoc(col, id, data) {
   throw new Error('Firestoreへの書き込み失敗 ' + code + ': ' + res.getContentText());
 }
 
+/** Firestore の users/{UID}/{col}/{id} を読む(無ければ null) */
+function readDoc(col, id) {
+  const url = 'https://firestore.googleapis.com/v1/projects/' + CONFIG.PROJECT_ID +
+    '/databases/(default)/documents/users/' + getUid() + '/' + col + '/' + encodeURIComponent(id);
+  const res = UrlFetchApp.fetch(url, {
+    headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken(), 'X-Goog-User-Project': CONFIG.PROJECT_ID },
+    muteHttpExceptions: true,
+  });
+  if (res.getResponseCode() === 404) return null;
+  if (res.getResponseCode() !== 200) throw new Error('Firestoreの読み込み失敗 ' + res.getResponseCode());
+  const f = JSON.parse(res.getContentText()).fields || {};
+  const val = function (v) {
+    if (!v) return null;
+    if ('integerValue' in v) return Number(v.integerValue);
+    if ('doubleValue' in v) return v.doubleValue;
+    if ('stringValue' in v) return v.stringValue;
+    if ('arrayValue' in v) return (v.arrayValue.values || []).map(val);
+    return null;
+  };
+  const o = {};
+  Object.keys(f).forEach(function (k) { o[k] = val(f[k]); });
+  return o;
+}
+
 /** Firestore の users/{UID}/{col}/{id} に書く。あれば上書き */
 function upsertDoc(col, id, data) {
   const url = 'https://firestore.googleapis.com/v1/projects/' + CONFIG.PROJECT_ID +
@@ -286,7 +353,7 @@ function toValue(v) {
 function importPastMails() {
   const FROM = '2026/11/01';
   const after = Utilities.formatDate(new Date(new Date(FROM).getTime() - 864e5), 'Asia/Tokyo', 'yyyy/MM/dd');
-  [['カード', CONFIG.CARD.QUERY, handleCardMessage], ['Amazon', CONFIG.AMAZON.QUERY, handleAmazonMessage]].forEach(function (job) {
+  [['カード', CONFIG.CARD.QUERY, handleCardMessage], ['Amazon注文', CONFIG.AMAZON.QUERY, handleAmazonMessage], ['Amazon発送', CONFIG.AMAZON_SHIP.QUERY, handleAmazonShipMessage]].forEach(function (job) {
     let sent = 0, dup = 0, fake = 0, skip = 0, start = 0;
     while (true) {
       const threads = GmailApp.search(job[1] + ' after:' + after, start, 100);
@@ -314,6 +381,11 @@ function testLatestMail() {
 /** 最新のAmazon注文メールを1通読んで、解析結果をログに出す(送信はせえへん) */
 function testLatestAmazon() {
   dumpLatest(CONFIG.AMAZON, function (m) { return parseAmazonMail(m.getPlainBody(), m.getSubject()); }, 1500);
+}
+
+/** 最新のAmazon発送メールを1通読んで、解析結果をログに出す(送信はせえへん) */
+function testLatestShipment() {
+  dumpLatest(CONFIG.AMAZON_SHIP, function (m) { return parseAmazonMail(m.getPlainBody(), m.getSubject()); }, 1500);
 }
 
 function dumpLatest(conf, parse, len) {
@@ -346,6 +418,7 @@ function setupTrigger() {
   const props = PropertiesService.getScriptProperties();
   if (!props.getProperty('lastTime')) props.setProperty('lastTime', String(Date.now()));
   if (!props.getProperty('lastTimeAmazon')) props.setProperty('lastTimeAmazon', String(Date.now()));
+  if (!props.getProperty('lastTimeAmazonShip')) props.setProperty('lastTimeAmazonShip', String(Date.now()));
   getUid();
   console.log('10分ごとに動くようにしたで');
 }

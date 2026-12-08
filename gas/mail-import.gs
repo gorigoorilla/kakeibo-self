@@ -34,8 +34,8 @@ const CONFIG = {
   // 上から順に見て、最初に当てはまったものを使う
   CARD_MAP: [
     ['Amazon', 'Amazonカード'],
+    ['Olive', 'Olive'],
     ['三井住友', '三井住友カード'],
-    ['Olive', '三井住友カード'],
   ],
 };
 

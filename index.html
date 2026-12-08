@@ -1182,11 +1182,14 @@ function ruleKey(shop){
   if(!n)n=normShop(shop);
   const first=n.split(/\s+/)[0];return first.length>=2?first:n;
 }
+// スペースのあるなし(「Coke ON」と「CokeONPay」)を気にせず比べる
+const sq=t=>String(t||'').replace(/[\s・･\-‐ー_]/g,'');
+const hasKw=(n,k)=>{k=normShop(k);return !!k&&(n.includes(k)||sq(n).includes(sq(k)));};
 function guessCat(shop){
   const n=normShop(shop);
-  for(const r of settings.mailRules||[]){if(r.kw&&n.includes(r.kw)&&settings.expCats.includes(r.cat))return r.cat;}
+  for(const r of settings.mailRules||[]){if(r.kw&&hasKw(n,r.kw)&&settings.expCats.includes(r.cat))return r.cat;}
   const h=lastCat(shop);if(h)return h.cat; // 前に自分でつけたカテゴリ
-  for(const [kws,cat] of DEFAULT_RULES){if(settings.expCats.includes(cat)&&kws.split('|').some(k=>n.includes(normShop(k))))return cat;}
+  for(const [kws,cat] of DEFAULT_RULES){if(settings.expCats.includes(cat)&&kws.split('|').some(k=>hasKw(n,k)))return cat;}
   return null;
 }
 function guessCard(hint){
@@ -1231,8 +1234,8 @@ const ITEM_RULES=[
 ];
 function guessItemCat(items){
   const n=normShop((items||[]).join(' '));if(!n)return null;
-  for(const r of settings.mailRules||[]){if(r.kw&&n.includes(r.kw)&&settings.expCats.includes(r.cat))return r.cat;}
-  for(const [kws,cat] of ITEM_RULES){if(settings.expCats.includes(cat)&&kws.split('|').some(k=>n.includes(normShop(k))))return cat;}
+  for(const r of settings.mailRules||[]){if(r.kw&&hasKw(n,r.kw)&&settings.expCats.includes(r.cat))return r.cat;}
+  for(const [kws,cat] of ITEM_RULES){if(settings.expCats.includes(cat)&&kws.split('|').some(k=>hasKw(n,k)))return cat;}
   return null;
 }
 const isAmazonShop=shop=>/AMAZON|アマゾン/.test(normShop(shop));

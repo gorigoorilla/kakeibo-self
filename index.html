@@ -1088,9 +1088,19 @@ function guessCard(hint){
   const h=normShop(hint);
   return cards.find(c=>normShop(c).includes(h)||h.includes(normShop(c)))||cards[0];
 }
-function looksFixed(shop){
+// 固定費とかぶってそうか:名前が似てる or 同じ金額・同じカード(毎年のものはその月だけ)
+function looksFixed(shop,it){
   const n=normShop(shop);
-  return (settings.fixedExp||[]).some(f=>{const k=normShop(f.name);return k.length>=2&&(n.includes(k)||k.includes(n));});
+  const m=it&&it.date?Number(String(it.date).split('-')[1]):0;
+  return (settings.fixedExp||[]).some(f=>{
+    const k=normShop(f.name);
+    if(k.length>=2&&(n.includes(k)||k.includes(n)))return true;
+    if(!it)return false;
+    const sameAmt=Number(f.amount)===Number(it.amount);
+    const sameCard=!f.card||!it.card||guessCard(it.card)===f.card;
+    const inMonth=f.freq!=='yearly'||!m||Number(f.month)===m;
+    return sameAmt&&sameCard&&inMonth;
+  });
 }
 function subscribeInbox(){
   if(!uid)return;if(unsubInbox)unsubInbox();
@@ -1157,7 +1167,7 @@ function renderInbox(){
     const cat=g||UNCAT;
     const card=guessCard(it.card);
     const [,M,D]=String(it.date||'').split('-').map(Number);
-    const isDup=it.maybeDup||dupIds.has(it.id)||looksFixed(it.shop);
+    const isDup=it.maybeDup||dupIds.has(it.id)||looksFixed(it.shop,it);
     const dup=isDup?`<div style="color:var(--yellow);font-weight:700;margin-top:2px;">⚠ ${(it.maybeDup||dupIds.has(it.id))?'同じ日・同じ金額の記録あり':'固定費と重複かも'}</div>`:'';
     const amz=o?`<div class="ix-items">🛒 ${esc((o.items||[]).join(' / ')||'(商品名が読めへんかった)')}</div>`
       :(isAmazonShop(it.shop)?'<div class="ix-items muted">🛒 注文メールがまだ見つからへん</div>'

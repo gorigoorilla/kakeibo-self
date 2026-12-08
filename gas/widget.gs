@@ -4,7 +4,7 @@
  * iPhoneの「Scriptable」ウィジェットが、ここに「今月どう?」って聞きにくる。
  * 合言葉(トークン)付きのURLでしか答えへんようにしてある。
  *
- * mail-import.gs と同じGASプロジェクトに、ファイルを追加して貼ってな(CONFIGやUIDはそっちのを使う)。
+ * mail-import.gs と同じGASプロジェクトに、ファイルを追加して貼ってな(UIDはそっちの設定を使う)。
  * セットアップ手順は gas/README.md の「ウィジェット」を見てな。
  */
 
@@ -16,7 +16,7 @@ function setupWidget() {
     t = Utilities.getUuid().replace(/-/g, '');
     props.setProperty('WIDGET_TOKEN', t);
   }
-  getUid(); // UIDを覚えてるか確認
+  widgetUid(); // UIDが分かるか確認
   console.log('合言葉: ' + t);
   console.log('このあと「デプロイ → 新しいデプロイ → ウェブアプリ」で出てきたURLの最後に ?t=' + t + ' を付けたものを、Scriptableに貼ってな');
   console.log('今の中身(テスト): ' + JSON.stringify(widgetData()));
@@ -75,13 +75,24 @@ function widgetData() {
 
 /* ───────── Firestore の読み取り(REST) ───────── */
 
+const WIDGET_PROJECT_ID = 'kakeibo-self';
+
+/** アプリのID。コード.gs の設定 → 前に覚えたもの、の順で探す */
+function widgetUid() {
+  if (typeof getUid === 'function') return getUid();
+  if (typeof CONFIG !== 'undefined' && CONFIG.UID && CONFIG.UID.indexOf('ここに') !== 0) return CONFIG.UID;
+  const saved = PropertiesService.getScriptProperties().getProperty('UID');
+  if (saved) return saved;
+  throw new Error('アプリのIDが見つからへん。コード.gs の UID: の行にIDが入ってるか確認してな');
+}
+
 function fsBase() {
-  return 'https://firestore.googleapis.com/v1/projects/' + CONFIG.PROJECT_ID + '/databases/(default)/documents/users/' + getUid();
+  return 'https://firestore.googleapis.com/v1/projects/' + WIDGET_PROJECT_ID + '/databases/(default)/documents/users/' + widgetUid();
 }
 function fsFetch(url, opt) {
   opt = opt || {};
   opt.muteHttpExceptions = true;
-  opt.headers = { Authorization: 'Bearer ' + ScriptApp.getOAuthToken(), 'X-Goog-User-Project': CONFIG.PROJECT_ID };
+  opt.headers = { Authorization: 'Bearer ' + ScriptApp.getOAuthToken(), 'X-Goog-User-Project': WIDGET_PROJECT_ID };
   const res = UrlFetchApp.fetch(url, opt);
   if (res.getResponseCode() === 404) return null;
   if (res.getResponseCode() !== 200) throw new Error('Firestore ' + res.getResponseCode() + ': ' + res.getContentText().slice(0, 200));

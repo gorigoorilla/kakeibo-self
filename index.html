@@ -491,6 +491,7 @@ button,input,select{font-family:inherit;}
           <div id="rule-list"></div>
         </div>
         <button class="save-btn" id="save-settings">設定を保存</button>
+        <div class="set-note" id="layout-debug" style="margin-top:14px;font-family:ui-monospace,Menlo,monospace;font-size:10px;text-align:center;"></div>
       </div>
     </div>
   </div>
@@ -1489,6 +1490,26 @@ document.querySelectorAll('.ni').forEach(n=>{
     if(curTab==='set')renderSettingsPage();
   });
 });
+
+// ── 画面の高さ合わせ(iPhoneのホーム画面アプリで下に隙間ができる対策) ──
+(function(){
+  const app=document.getElementById('app'),nav=document.getElementById('nav');
+  function fit(){
+    const h=Math.max(window.innerHeight||0,document.documentElement.clientHeight||0,(window.visualViewport&&window.visualViewport.height)||0);
+    app.style.height=h+'px';app.style.bottom='auto';
+    const el=document.getElementById('layout-debug');
+    if(el){
+      const sb=getComputedStyle(document.documentElement).getPropertyValue('--safe').trim();
+      const r=nav.getBoundingClientRect();
+      el.textContent=`画面 ${screen.width}×${screen.height} / 表示 ${window.innerHeight} / html ${document.documentElement.clientHeight} / vv ${Math.round((window.visualViewport||{}).height||0)} / app ${Math.round(app.getBoundingClientRect().height)} / nav ${Math.round(r.top)}-${Math.round(r.bottom)} / standalone ${navigator.standalone?1:0}`;
+    }
+  }
+  fit();
+  window.addEventListener('resize',fit);
+  if(window.visualViewport)window.visualViewport.addEventListener('resize',fit);
+  window.addEventListener('orientationchange',()=>setTimeout(fit,300));
+  setTimeout(fit,500);
+})();
 </script>
 </body>
 </html>

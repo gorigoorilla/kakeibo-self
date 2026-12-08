@@ -507,6 +507,11 @@ button,input,select{font-family:inherit;}
           <div id="rule-list"></div>
         </div>
         <button class="save-btn" id="save-settings">設定を保存</button>
+        <div class="set-card" style="margin-top:16px;border-color:rgba(255,107,129,0.35);">
+          <div class="set-head" style="color:var(--red);">データの整理</div>
+          <div class="set-note" id="wipe-note">表示してる月の記録をぜんぶ消す。消したら元に戻されへんから気をつけてな。</div>
+          <button class="add-btn" id="wipe-month" style="width:100%;margin-top:10px;color:var(--red);border-color:rgba(255,107,129,0.45);"></button>
+        </div>
         <div class="set-note" id="layout-debug" style="margin-top:14px;font-family:ui-monospace,Menlo,monospace;font-size:10px;text-align:center;"></div>
       </div>
     </div>
@@ -719,6 +724,7 @@ function renderSettingsPage(){
   renderFixedList();
   renderRuleList();
   document.getElementById('uid-val').textContent=uid||'';
+  document.getElementById('wipe-month').textContent=`🗑 ${cy}年${cm+1}月の記録をぜんぶ消す`;
 }
 function renderCardList(){
   const el=document.getElementById('card-list');
@@ -1549,6 +1555,22 @@ function renderRuleList(){
 document.getElementById('rule-list').addEventListener('click',async e=>{
   const b=e.target.closest('[data-rule]');if(!b)return;
   settings.mailRules.splice(+b.dataset.rule,1);await setDoc(settingsDoc(),settings);renderRuleList();toast('削除しました');
+});
+// 表示中の月の記録をぜんぶ消す(2回確認)
+document.getElementById('wipe-month').addEventListener('click',async()=>{
+  const y=cy,m=cm;
+  const qs=await getDocs(query(recCol(),where('year','==',y),where('month','==',m)));
+  const docs=[];qs.forEach(d=>docs.push(d));
+  if(!docs.length){toast(`${y}年${m+1}月の記録はないで`);return;}
+  const total=docs.reduce((a,d)=>a+(Number(d.data().amount)||0),0);
+  if(!confirm(`${y}年${m+1}月の記録 ${docs.length}件(合計 ${fmt(total)})をぜんぶ消す?`))return;
+  if(!confirm('ほんまに消す?元に戻されへんで。'))return;
+  const btn=document.getElementById('wipe-month');btn.disabled=true;
+  let n=0;
+  for(const d of docs){try{await deleteDoc(doc(db,'users',uid,'records',d.id));n++;}catch(e){}}
+  histRecs=histRecs.filter(r=>!(r.year===y&&r.month===m));histCache=null;
+  btn.disabled=false;
+  toast(`${n}件 消したで`);
 });
 document.getElementById('uid-copy').addEventListener('click',async()=>{
   try{await navigator.clipboard.writeText(uid);toast('コピーしました ✓');}catch(e){toast('長押しでコピーしてな');}

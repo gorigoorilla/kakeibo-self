@@ -16,8 +16,10 @@ const CONFIG = {
   PROJECT_ID: 'kakeibo-self',
 
   // 読みに行くメールの条件(Gmailの検索と同じ書き方)
-  // 送信元を vpass.ne.jp に絞ってるのは、同じ件名の詐欺メールを拾わんため
-  QUERY: 'from:vpass.ne.jp subject:ご利用のお知らせ newer_than:7d',
+  // in:anywhere … 迷惑メールフォルダに入ったものも読む
+  // 送信元を vpass.ne.jp に絞って、さらに下の SENDER_DOMAIN で「本物か」を確認する
+  QUERY: 'in:anywhere from:vpass.ne.jp subject:ご利用のお知らせ',
+  SENDER_DOMAIN: 'vpass.ne.jp',
 
   // メール本文の「ご利用カード:」に含まれる文字 → アプリでのカード名
   // 上から順に見て、最初に当てはまったものを使う
@@ -38,7 +40,7 @@ function importCardMails() {
   let newest = lastTime;
   let sent = 0, skipped = 0;
 
-  const threads = GmailApp.search(CONFIG.QUERY, 0, 50);
+  const threads = GmailApp.search(CONFIG.QUERY + ' newer_than:7d', 0, 50);
   threads.forEach(function (th) {
     // 同じ件名のメールは1スレッドにまとまるから、メール1通ずつ見る
     th.getMessages().forEach(function (msg) {
@@ -46,15 +48,40 @@ function importCardMails() {
       if (t <= lastTime) return; // 前回までに処理済み
       if (t > newest) newest = t;
 
-      const item = parseCardMail(msg.getPlainBody());
-      if (!item) { skipped++; return; }
-      item.receivedAt = t;
-      if (writeInbox(msg.getId(), item)) sent++;
+      const r = handleMessage(msg);
+      if (r === 'sent') sent++; else if (r !== 'dup') skipped++;
     });
   });
 
   props.setProperty('lastTime', String(newest));
-  console.log('送信 ' + sent + '件 / 読めんかった ' + skipped + '件');
+  console.log('送信 ' + sent + '件 / 飛ばした ' + skipped + '件');
+}
+
+/** 1通処理する。'sent' / 'dup' / 'fake' / 'skip' を返す */
+function handleMessage(msg) {
+  if (!isGenuine(msg)) {
+    console.warn('本物か確認できへんメールを飛ばした: ' + msg.getSubject() + ' / ' + msg.getFrom());
+    return 'fake';
+  }
+  const item = parseCardMail(msg.getPlainBody());
+  if (!item) return 'skip';
+  item.receivedAt = msg.getDate().getTime();
+  return writeInbox(msg.getId(), item) ? 'sent' : 'dup';
+}
+
+/**
+ * 本当に三井住友カードから来たメールかを、受信時の認証結果(DKIM/SPF)で確認する。
+ * 迷惑メールフォルダには「送信元を偽った詐欺メール」も入るから、ここは必ず通す。
+ */
+function isGenuine(msg) {
+  const raw = msg.getRawContent();
+  const head = raw.slice(0, raw.search(/\r?\n\r?\n/) > 0 ? raw.search(/\r?\n\r?\n/) : 20000);
+  const auth = (head.match(/^Authentication-Results:[\s\S]*?(?=\r?\n\S|(?![\s\S]))/gim) || []).join(' ').replace(/\s+/g, ' ');
+  const d = CONFIG.SENDER_DOMAIN.replace(/\./g, '\\.');
+  // ドメインの後ろに別の文字が続く「vpass.ne.jp.evil.com」みたいなのは弾く
+  const dkim = new RegExp('dkim=pass[^;]*header\\.(?:d|i)=@?(?:[\\w-]+\\.)*' + d + '(?![\\w.-])', 'i').test(auth);
+  const spf = new RegExp('spf=pass[^;]*smtp\\.mailfrom=(?:[^;\\s@]*@)?(?:[\\w-]+\\.)*' + d + '(?![\\w.-])', 'i').test(auth);
+  return dkim || spf;
 }
 
 /** 本文から 日付・店名・金額・カード を抜き出す。読めんかったら null */
@@ -121,6 +148,30 @@ function writeInbox(msgId, item) {
   throw new Error('Firestoreへの書き込み失敗 ' + code + ': ' + res.getContentText());
 }
 
+/**
+ * 過去の分をまとめて取り込む(1回だけ手で実行)。
+ * FROM の日付以降のメールが対象。変えたらどこまで遡るか変えられる。同じメールは二重に入らへん。
+ * ※ 通知メールをオンにする前の分はメールが無いから、アプリの「カード明細のCSVを読み込む」で入れてな
+ */
+function importPastMails() {
+  const FROM = '2026/11/01';
+  const after = Utilities.formatDate(new Date(new Date(FROM).getTime() - 864e5), 'Asia/Tokyo', 'yyyy/MM/dd');
+  let sent = 0, dup = 0, fake = 0, skip = 0, start = 0;
+  while (true) {
+    const threads = GmailApp.search(CONFIG.QUERY + ' after:' + after, start, 100);
+    if (!threads.length) break;
+    threads.forEach(function (th) {
+      th.getMessages().forEach(function (msg) {
+        const r = handleMessage(msg);
+        if (r === 'sent') sent++; else if (r === 'dup') dup++; else if (r === 'fake') fake++; else skip++;
+      });
+    });
+    start += threads.length;
+    if (threads.length < 100) break;
+  }
+  console.log(FROM + '以降:送信 ' + sent + '件 / 送信済み ' + dup + '件 / 偽物っぽい ' + fake + '件 / 読めんかった ' + skip + '件');
+}
+
 /* ───────── 確認用 ───────── */
 
 /** ① まずこれを実行:最新の利用通知メールを1通読んで、解析結果をログに出す(送信はせえへん) */
@@ -128,7 +179,9 @@ function testLatestMail() {
   const th = GmailApp.search(CONFIG.QUERY, 0, 1);
   if (!th.length) { console.log('該当メールなし。QUERY を見直してな'); return; }
   const msgs = th[0].getMessages();
-  const body = msgs[msgs.length - 1].getPlainBody();
+  const last = msgs[msgs.length - 1];
+  const body = last.getPlainBody();
+  console.log('--- 本物チェック --- ' + (isGenuine(last) ? 'OK' : 'NG(認証が確認できへん)'));
   console.log('--- 本文(先頭600文字) ---\n' + body.slice(0, 600));
   console.log('--- 解析結果 ---\n' + JSON.stringify(parseCardMail(body), null, 2));
 }

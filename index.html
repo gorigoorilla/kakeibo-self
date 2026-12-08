@@ -465,7 +465,13 @@ button,input,select{font-family:inherit;}
           <div class="set-head">メール自動取込</div>
           <div class="set-note">カードの利用通知メールをGASが読み取って、ここに届けてくれる。GASの設定にこのIDを貼ってな。</div>
           <div class="uid-box"><div class="uid-val" id="uid-val"></div><button class="add-btn" id="uid-copy">コピー</button></div>
-          <div class="set-head" style="margin:18px 0 6px;">覚えた店名ルール</div>
+          <div class="set-head" style="margin:20px 0 6px;">PayPayの取込</div>
+          <div class="set-note">PayPayは支払いのメールが来えへんから、取引履歴のCSVを読み込む方式。PayPayアプリ → 取引履歴 → 右上の「取引履歴のダウンロード」で作ったファイルを選んでな。読み込んだ分は「メールから取込」と同じ画面で確認できる。</div>
+          <label class="add-btn" style="display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin-top:10px;">📄 PayPayのCSVを読み込む<input type="file" id="paypay-file" accept=".csv,text/csv" style="display:none;"></label>
+          <div class="set-head" style="margin:20px 0 6px;">カード明細の取込(過去の分)</div>
+          <div class="set-note">メール通知をオンにする前の分は、Vpassの「ご利用明細」からCSVをダウンロードして読み込んでな。1か月ずつ読めるし、同じファイルを2回読んでも二重には入らへん。</div>
+          <label class="add-btn" style="display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin-top:10px;">💳 カード明細のCSVを読み込む<input type="file" id="card-file" accept=".csv,text/csv" style="display:none;"></label>
+          <div class="set-head" style="margin:20px 0 6px;">覚えた店名ルール</div>
           <div id="rule-list"></div>
         </div>
         <button class="save-btn" id="save-settings">設定を保存</button>
@@ -540,7 +546,7 @@ button,input,select{font-family:inherit;}
   <div class="modal">
     <div class="modal-handle"></div>
     <button class="modal-close" id="inbox-modal-close">×</button>
-    <div class="modal-title">📩 メールから取込</div>
+    <div class="modal-title">📩 取込待ち</div>
     <div class="set-note" style="text-align:center;margin:-8px 0 14px;">カテゴリは店名から自動で推測してるで。<br>変えたら次から覚える。</div>
     <button class="inp-btn" id="inbox-all" style="height:46px;font-size:14px;margin-bottom:14px;">ぜんぶ追加</button>
     <div id="inbox-list"></div>
@@ -609,7 +615,7 @@ function renderPicker(selId,boxId,kind){
     :`<button type="button" class="pill${v===sel.value?' on':''}" data-i="${i}"><span class="pd" style="background:${cardColor(v)}"></span>${esc(v)}</button>`).join('');
   box.onclick=e=>{
     const b=e.target.closest('[data-i]');if(!b)return;
-    sel.selectedIndex=+b.dataset.i;
+    sel.selectedIndex=+b.dataset.i;sel.dataset.touched='1';
     box.querySelectorAll('[data-i]').forEach(x=>x.classList.toggle('on',x===b));
   };
 }
@@ -997,7 +1003,8 @@ document.getElementById('btn-exp').addEventListener('click',async()=>{
   const btn=document.getElementById('btn-exp');btn.disabled=true;
   try{
     await addDoc(recCol(),{amount:a,cat:document.getElementById('exp-cat').value,card:document.getElementById('exp-card').value,note:document.getElementById('exp-note').value.trim(),year:d.getFullYear(),month:d.getMonth(),createdAt:d.getTime()+43200000});
-    setAmt(0);document.getElementById('exp-note').value='';
+    learnRule(document.getElementById('exp-note').value,document.getElementById('exp-cat').value);
+    setAmt(0);document.getElementById('exp-note').value='';delete document.getElementById('exp-cat').dataset.touched;
     setExpDate(todayStr());
     toast('追加しました ✓');
   }catch(e){toast('追加失敗');}
@@ -1006,16 +1013,31 @@ document.getElementById('btn-exp').addEventListener('click',async()=>{
 
 // ── メール取込(GASが users/{uid}/inbox に入れたものを確認して追加) ──
 const DEFAULT_RULES=[
-  ['セブン-イレブン|セブンイレブン|ローソン|ファミリーマート|ファミマ|ミニストップ|デイリーヤマザキ','食費'],
-  ['ライフ|イオン|万代|コープ|業務スーパー|サンディ|ダイエー|マックスバリュ|オークワ|スーパー','食費'],
-  ['マクドナルド|すき家|吉野家|松屋|スターバックス|ガスト|サイゼリヤ|ケンタッキー|モスバーガー|丸亀|くら寿司|スシロー|ミスタードーナツ|ドトール|コメダ','外食'],
-  ['JR|ICOCA|SUICA|PASMO|ETC|近鉄|南海|阪急|阪神|京阪|メトロ|タクシー|ENEOS|エネオス|出光|コスモ石油','交通費'],
-  ['ウエルシア|スギ薬局|ココカラ|マツモトキヨシ|ダイソー|セリア|キャンドゥ|ニトリ|コーナン|ドラッグ','日用品'],
-  ['NETFLIX|SPOTIFY|APPLE.COM|ITUNES|GOOGLE|YOUTUBE|DISNEY|U-NEXT|DAZN|ABEMA','サブスク'],
-  ['ユニクロ|UNIQLO|ジーユー|しまむら|ZARA|無印良品','被服費'],
-  ['病院|クリニック|医院|歯科|調剤','医療費'],
+  // コンビニ・スーパー → 食費
+  ['セブン-イレブン|セブンイレブン|ローソン|ファミリーマート|ファミマ|ミニストップ|デイリーヤマザキ|ポプラ','食費'],
+  ['ライフ|イオン|万代|コープ|生協|業務スーパー|サンディ|ダイエー|マックスバリュ|オークワ|コノミヤ|スーパー玉出|玉出|関西スーパー|イズミヤ|阪急オアシス|KOHYO|コーヨー|フレスコ|ロピア|トライアル|コストコ|COSTCO|ラムー|西友|成城石井|グルメシティ|まいばすけっと|マンダイ|ギョウムスーパー|セイキョウ|タマデ|カンサイスーパー|ハンキュウオアシス|セイジョウイシイ|スーパー|精肉|鮮魚|ベーカリー','食費'],
+  // 外食
+  ['マクドナルド|MCDONALD|すき家|吉野家|松屋|なか卯|スターバックス|STARBUCKS|タリーズ|ガスト|サイゼリヤ|ケンタッキー|モスバーガー|丸亀|はなまる|くら寿司|スシロー|はま寿司|かっぱ寿司|ミスタードーナツ|ドトール|コメダ|王将|大阪王将|COCO壱|ココイチ|びっくりドンキー|ジョイフル|バーミヤン|夢庵|ロイヤルホスト|デニーズ|サブウェイ|SUBWAY|ピザ|PIZZA|UBER EATS|ウーバーイーツ|出前館|WOLT|食堂|レストラン|カフェ|CAFE|COFFEE|珈琲|居酒屋|焼肉|ラーメン|うどん|そば|寿司|鳥貴族|串カツ|たこ焼|お好み焼|ヨシノヤ|マツヤ|スキヤ|ナカウ|オウショウ|マルガメセイメン|クラズシ|ハマズシ|トリキゾク|コメダコーヒー','外食'],
+  // 交通
+  ['JR|ICOCA|SUICA|PASMO|PITAPA|ETC|近鉄|近畿日本鉄道|南海|阪急電鉄|阪神電気|京阪|大阪メトロ|OSAKA METRO|メトロ|バス|タクシー|GO TAXI|DIDI|ENEOS|エネオス|出光|コスモ石油|アポロステーション|SHELL|シェル|ガソリン|駐車場|パーキング|タイムズ|TIMES|三井のリパーク|新幹線|EX予約|PEACH|キンテツ|ナンカイ|ハンキュウ|ハンシン|ケイハン|オオサカメトロ|オオサカシコウツウ','交通費'],
+  // 日用品・ドラッグストア・100均・ホームセンター
+  ['ウエルシア|スギ薬局|ココカラ|マツモトキヨシ|マツキヨ|キリン堂|ダイコクドラッグ|コクミン|サンドラッグ|ツルハ|ドラッグ|ダイソー|DAISO|セリア|キャンドゥ|ワッツ|3COINS|スリーコインズ|ニトリ|コーナン|カインズ|ロイヤルホームセンター|ホームセンター|無印良品|アカチャンホンポ|西松屋|ベビーザらス|LOFT|ロフト|東急ハンズ|ハンズ|スギヤッキョク|キリンドウ|ダイコクドラッグ|ムジルシリョウヒン|アカチャンホンポ|ニシマツヤ','日用品'],
+  // サブスク・通信
+  ['NETFLIX|SPOTIFY|APPLE.COM|ITUNES|GOOGLE|YOUTUBE|DISNEY|U-NEXT|DAZN|ABEMA|AMAZON PRIME|プライム会費|HULU|LINE MUSIC|ICLOUD|ADOBE|MICROSOFT|OPENAI|CHATGPT|ANTHROPIC|CLAUDE|NINTENDO ONLINE','サブスク'],
+  // 服
+  ['ユニクロ|UNIQLO|ジーユー|しまむら|ZARA|H&M|ワークマン|WORKMAN|ABCマート|ABC-MART|ZOZO|BEAMS|ビームス|UNITED ARROWS|ユナイテッドアローズ|ナイキ|NIKE|アディダス|ADIDAS|靴|シマムラ','被服費'],
+  // 医療
+  ['病院|ビョウイン|クリニック|シカ|医院|歯科|調剤|薬局|整骨|接骨|眼科|小児科|皮膚科|耳鼻','医療費'],
+  // 娯楽
+  ['映画|シネマ|TOHO|イオンシネマ|カラオケ|ラウンドワン|ROUND1|ゲーム|NINTENDO|任天堂|PLAYSTATION|STEAM|TSUTAYA|蔦屋|書店|ブックオフ|BOOK|紀伊國屋|ジュンク堂|USJ|ユニバーサル|動物園|水族館|ホテル|旅館|じゃらん|楽天トラベル|ゴルフ|ジム|フィットネス|楽器|ギター|ヨドバシ|ビックカメラ|エディオン|ジョーシン|ジュンクドウ|キノクニヤ|ツタヤ|トウホウシネマズ|ラウンドワン','娯楽'],
 ];
-function normShop(s){return String(s||'').normalize('NFKC').toUpperCase().trim();}
+// 店名をそろえる:全角半角・ひらがな/カタカナ・小さい字(ッャュョ)の違いを無視(カード明細は半角カナで来るため)
+const SMALL_KANA={'ァ':'ア','ィ':'イ','ゥ':'ウ','ェ':'エ','ォ':'オ','ッ':'ツ','ャ':'ヤ','ュ':'ユ','ョ':'ヨ','ヮ':'ワ','ヵ':'カ','ヶ':'ケ'};
+function normShop(s){
+  return String(s||'').normalize('NFKC').toUpperCase()
+    .replace(/[\u3041-\u3096]/g,c=>String.fromCharCode(c.charCodeAt(0)+0x60))
+    .replace(/[ァィゥェォッャュョヮヵヶ]/g,c=>SMALL_KANA[c]).trim();
+}
 function ruleKey(shop){const n=normShop(shop);const first=n.split(/\s+/)[0];return first.length>=2?first:n;}
 function guessCat(shop){
   const n=normShop(shop);
@@ -1043,7 +1065,7 @@ function subscribeInbox(){
 function renderInbox(){
   const n=inbox.length;
   document.getElementById('inbox-banner').classList.toggle('on',n>0);
-  document.getElementById('ib-title').textContent=`メールから ${n}件 届いてるで`;
+  document.getElementById('ib-title').textContent=`取込待ちが ${n}件 あるで`;
   const list=document.getElementById('inbox-list');if(!list)return;
   if(!n){list.innerHTML='<div class="empty">取込待ちはないで 👍</div>';document.getElementById('inbox-all').style.display='none';return;}
   document.getElementById('inbox-all').style.display='';
@@ -1051,8 +1073,8 @@ function renderInbox(){
     const g=guessCat(it.shop),cat=g||settings.expCats[settings.expCats.length-1];
     const card=guessCard(it.card);
     const [,M,D]=String(it.date||'').split('-').map(Number);
-    const isDup=looksFixed(it.shop);
-    const dup=isDup?'<div style="color:var(--yellow);font-weight:700;margin-top:2px;">⚠ 固定費と重複かも</div>':'';
+    const isDup=it.maybeDup||looksFixed(it.shop);
+    const dup=isDup?`<div style="color:var(--yellow);font-weight:700;margin-top:2px;">⚠ ${it.maybeDup?'同じ日・同じ金額の記録あり':'固定費と重複かも'}</div>`:'';
     return `<div class="ix" data-id="${esc(it.id)}" data-guess="${esc(g||'')}" data-dup="${isDup?1:''}">
       <div class="ix-top">
         <div class="rec-ico" style="width:40px;height:40px;font-size:18px;">${catIcon(cat)}</div>
@@ -1066,6 +1088,14 @@ function renderInbox(){
       <div class="ix-btns"><button class="ix-btn skip" data-act="skip">スキップ</button><button class="ix-btn ok" data-act="ok">✓ 追加</button></div>
     </div>`;
   }).join('');
+}
+// メモ・店名とカテゴリの組み合わせを覚える(推測と違うときだけ)
+function learnRule(shop,cat){
+  shop=String(shop||'').trim();if(shop.length<2||!cat||guessCat(shop)===cat)return;
+  const kw=ruleKey(shop);
+  settings.mailRules=(settings.mailRules||[]).filter(r=>r.kw!==kw);
+  settings.mailRules.unshift({kw,cat});
+  setDoc(settingsDoc(),settings).catch(()=>{});
 }
 async function takeInbox(el,{save=true}={}){
   const it=inbox.find(x=>x.id===el.dataset.id);if(!it)return false;
@@ -1102,14 +1132,115 @@ document.getElementById('inbox-list').addEventListener('change',e=>{
 document.getElementById('inbox-all').addEventListener('click',async()=>{
   const all=[...document.querySelectorAll('#inbox-list .ix')];if(!all.length)return;
   const els=all.filter(el=>!el.dataset.dup),dupN=all.length-els.length;
-  if(!els.length){toast('残りは固定費と重複かもの分だけやで。1件ずつ確認してな');return;}
-  if(!confirm(`${els.length}件まとめて追加する?`+(dupN?`\n(固定費と重複かもの${dupN}件は残しとくで)`:'')))return;
+  if(!els.length){toast('残りは重複かもの分だけやで。1件ずつ確認してな');return;}
+  if(!confirm(`${els.length}件まとめて追加する?`+(dupN?`\n(重複かもの${dupN}件は残しとくで)`:'')))return;
   let ok=0,learned=false;
   for(const el of els){try{if(await takeInbox(el,{save:false}))learned=true;ok++;}catch(e){}}
   if(learned)await setDoc(settingsDoc(),settings);
   toast(`${ok}件 追加しました ✓`);
   if(!dupN)document.getElementById('inbox-modal-bg').classList.remove('on');
 });
+
+// ── 手入力:メモ(店名)からカテゴリを自動で選ぶ(自分で選んだらそっち優先) ──
+document.getElementById('exp-note').addEventListener('input',e=>{
+  const sel=document.getElementById('exp-cat');if(sel.dataset.touched)return;
+  const g=guessCat(e.target.value);if(!g||sel.value===g)return;
+  sel.value=g;renderPicker('exp-cat','exp-cat-chips','cat');
+});
+// ── PayPay 取引履歴CSVの取込(支払いだけを取込待ちに入れる) ──
+function parseCsv(text){
+  const rows=[];let row=[],f='',q=false;
+  for(let i=0;i<text.length;i++){
+    const c=text[i];
+    if(q){if(c==='"'){if(text[i+1]==='"'){f+='"';i++;}else q=false;}else f+=c;}
+    else if(c==='"')q=true;
+    else if(c===','){row.push(f);f='';}
+    else if(c==='\n'||c==='\r'){if(c==='\r'&&text[i+1]==='\n')i++;row.push(f);f='';if(row.some(x=>x!==''))rows.push(row);row=[];}
+    else f+=c;
+  }
+  row.push(f);if(row.some(x=>x!==''))rows.push(row);
+  return rows;
+}
+async function readCsvFile(file){
+  const buf=await file.arrayBuffer();
+  try{return new TextDecoder('utf-8',{fatal:true}).decode(buf).replace(/^\uFEFF/,'');}
+  catch(e){return new TextDecoder('shift_jis').decode(buf);}
+}
+function paypayRows(text){
+  const rows=parseCsv(text);if(rows.length<2)return null;
+  const h=rows[0].map(x=>x.normalize('NFKC').trim());
+  const col=k=>h.findIndex(x=>x.includes(k));
+  const iDate=col('取引日'),iOut=col('出金金額'),iKind=col('取引内容'),iShop=col('取引先'),iNo=col('取引番号'),iWay=col('取引方法');
+  if(iDate<0||iOut<0||iKind<0)return null;
+  const out=[];
+  for(const r of rows.slice(1)){
+    const kind=(r[iKind]||'').trim(),amt=parseAmt(r[iOut]);
+    if(!amt||!kind.includes('支払い')||/取り?消/.test(kind))continue;
+    const m=String(r[iDate]||'').match(/(\d{4})\D(\d{1,2})\D(\d{1,2})/);if(!m)continue;
+    const date=`${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`;
+    const no=(iNo>=0?r[iNo]:'').trim()||`${date}-${amt}-${r[iShop]||''}`;
+    out.push({id:'paypay-'+no.replace(/[^\w-]/g,'_').slice(0,120),date,amount:amt,shop:(iShop>=0?r[iShop]:'').trim(),way:(iWay>=0?r[iWay]:'').trim()});
+  }
+  return out;
+}
+// カード明細CSV(Vpass):行の形が「日付,店名,金額,…」のものだけ拾う
+function vpassRows(text){
+  const rows=parseCsv(text);const out=[];let card='';
+  for(const r of rows){
+    const line=r.join(',').normalize('NFKC');
+    if(!card){if(/Amazon/i.test(line))card='Amazon';else if(/三井住友|Olive|NL/.test(line)&&!/^\d{4}/.test(r[0]||''))card='三井住友';}
+    const m=String(r[0]||'').normalize('NFKC').match(/^(\d{4})\/(\d{1,2})\/(\d{1,2})$/);
+    if(!m)continue;
+    const amt=parseInt(String(r[2]||'').normalize('NFKC').replace(/[,\s円]/g,''));
+    if(!amt||amt<=0)continue; // 返品などのマイナスは除外
+    const date=`${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`;
+    const shop=String(r[1]||'').normalize('NFKC').trim();
+    out.push({date,amount:amt,shop,_k:`${date}|${amt}|${shop}`});
+  }
+  // 同じ日・同じ店・同じ金額が複数あっても別物として扱う
+  const seen={};
+  out.forEach(it=>{seen[it._k]=(seen[it._k]||0)+1;it.id='card-'+(it._k+'|'+seen[it._k]).replace(/[^\w\-|]/g,c=>c.charCodeAt(0).toString(36)).slice(0,140);});
+  return {items:out,card};
+}
+// 取込待ちに入れる(読込済みは飛ばす・手入力とかぶってそうなら印をつける)
+async function pushToInbox(items,{card,source}){
+  const impDoc=doc(db,'users',uid,'meta','imported');
+  const snap=await getDoc(impDoc);const done=snap.exists()?(snap.data().ids||{}):{};
+  const fresh=items.filter(it=>!done[it.id]&&!inbox.some(x=>x.id===it.id));
+  // 対象の月の記録を読んで、同じ日±1日・同じ金額があれば「かぶってるかも」
+  const months={};fresh.forEach(it=>{const [y,m]=it.date.split('-').map(Number);months[y+'-'+(m-1)]=[y,m-1];});
+  const recs=[];
+  for(const [y,m] of Object.values(months)){
+    const qs=await getDocs(query(recCol(),where('year','==',y),where('month','==',m)));
+    qs.forEach(d=>recs.push(d.data()));
+  }
+  for(const it of fresh){
+    const t=new Date(it.date+'T12:00:00').getTime();
+    const dup=recs.some(r=>Number(r.amount)===Number(it.amount)&&Math.abs((r.createdAt||0)-t)<1.6*864e5);
+    await setDoc(doc(db,'users',uid,'inbox',it.id),{date:it.date,shop:it.shop,amount:it.amount,card:it.card||card||'',cardRaw:it.way||'',source,receivedAt:Date.now(),maybeDup:dup});
+    done[it.id]=1;
+  }
+  if(fresh.length)await setDoc(impDoc,{ids:done});
+  return {added:fresh.length,skipped:items.length-fresh.length};
+}
+async function handleCsv(e,kind){
+  const file=e.target.files[0];e.target.value='';if(!file)return;
+  toast('読み込み中…');
+  try{
+    const text=await readCsvFile(file);let res;
+    if(kind==='paypay'){
+      const items=paypayRows(text);if(!items){toast('PayPayのCSVとして読まれへんかった');return;}
+      res=await pushToInbox(items,{card:'PayPay',source:'paypay'});
+    }else{
+      const {items,card}=vpassRows(text);if(!items.length){toast('カード明細として読まれへんかった');return;}
+      res=await pushToInbox(items,{card:guessCard(card),source:'card-csv'});
+    }
+    toast(res.added?`${res.added}件 を取込待ちに入れたで`+(res.skipped?`(${res.skipped}件は読込済み)`:''):'新しい分はなかったで');
+    if(res.added)setTimeout(()=>{renderInbox();document.getElementById('inbox-modal-bg').classList.add('on');},400);
+  }catch(err){console.error(err);toast('読み込みに失敗しました');}
+}
+document.getElementById('paypay-file').addEventListener('change',e=>handleCsv(e,'paypay'));
+document.getElementById('card-file').addEventListener('change',e=>handleCsv(e,'card'));
 function renderRuleList(){
   const el=document.getElementById('rule-list');const rules=settings.mailRules||[];
   el.innerHTML=rules.length?rules.map((r,i)=>`<div class="cat-item"><span class="cat-name">${esc(r.kw)} → ${catIcon(r.cat)} ${esc(r.cat)}</span><button class="cat-del" data-rule="${i}">×</button></div>`).join('')

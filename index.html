@@ -363,6 +363,10 @@ button,input,select{font-family:inherit;}
 .pie-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;}
 .pie-center span{font-size:11px;color:var(--t3);}
 .pie-center b{font-family:var(--num);font-size:20px;color:var(--t1);margin-top:2px;}
+.kk-badge.tap{cursor:pointer;padding:4px 10px;font-size:11px;}
+.kk-badge.tap:active{transform:scale(.95);}
+.detail-sub{text-align:center;margin:-8px 0 14px;font-size:12px;color:var(--t2);line-height:1.7;}
+.detail-sub b{font-family:var(--num);color:var(--t1);}
 .modal-del{display:block;width:100%;margin-top:12px;height:46px;border-radius:16px;border:1px solid var(--red);background:transparent;color:var(--red);font-size:14px;font-weight:700;cursor:pointer;}
 .modal-del:active{background:rgba(255,107,129,.12);}
 
@@ -1030,7 +1034,7 @@ function recHtml(r,withDel){
     <div class="rec-body">
       <div class="rec-cat">${r.cat}</div>
       <div class="rec-meta">${metas.join('<span class="rec-meta-dot"></span>')}</div>
-      ${kkAmt(r)>0?`<span class="kk-badge${r.kakeiPaid?' paid':''}">🏠 家計 ${fmt(kkAmt(r))} ${r.kakeiPaid?'もらった':'まだ'}</span>`:''}
+      ${kkBadgeTap(r)}
     </div>
     <div style="display:flex;align-items:center;gap:8px;">
       <div><div class="rec-amt">-${fmt(r.amount)}</div>${kkAmt(r)>0&&myAmt(r)>0?`<div class="rec-amt-sub">自分 ${fmt(myAmt(r))}</div>`:''}</div>${del}
@@ -1238,26 +1242,51 @@ function renderCalendar(){
   const ml3=document.getElementById('ml3');if(ml3)ml3.textContent=cy+'年'+(cm+1)+'月';
 }
 window.showDay=function(d){
+  detailReopen=()=>window.showDay(d);
   const items=records.filter(r=>{const rd=new Date(r.createdAt);return rd.getFullYear()===cy&&rd.getMonth()===cm&&rd.getDate()===d;});
   document.getElementById('day-modal-title').textContent=cy+'年'+(cm+1)+'月'+d+'日';
   if(!items.length){document.getElementById('day-modal-list').innerHTML='<div class="empty">記録なし</div>';}
   else{
     const total=items.reduce((s,r)=>s+myAmt(r),0);
     document.getElementById('day-modal-list').innerHTML=
-      `<div class="detail-total">${fmt(total)}</div>`+
-      items.map(r=>`<div class="detail-item"><div class="detail-ico">${catIcon(r.cat)}</div><div class="detail-body"><div class="detail-cat">${r.cat}</div>${r.note?`<div class="detail-note">${r.note}</div>`:''}</div><div class="detail-amt">${fmt(r.amount)}</div></div>`).join('');
+      `<div class="detail-total">${fmt(total)}</div>`+(kkSummary(items)||'')+
+      items.map(r=>`<div class="detail-item"><div class="detail-ico">${catIcon(r.cat)}</div><div class="detail-body"><div class="detail-cat">${r.cat}</div>${r.note?`<div class="detail-note">${esc(r.note)}</div>`:''}${kkBadgeTap(r)}</div><div class="detail-amt">${fmt(r.amount)}</div></div>`).join('');
   }
   document.getElementById('day-modal-bg').classList.add('on');
 };
+// 家計からもらう分のバッジ(タップで「もらった/まだ」を切り替え)
+function kkBadgeTap(r){
+  if(kkAmt(r)<=0)return '';
+  return `<span class="kk-badge tap${r.kakeiPaid?' paid':''}" data-kkt="${esc(r.id)}" onclick="event.stopPropagation();window.kkToggle(this)">🏠 家計 ${fmt(kkAmt(r))} ・ ${r.kakeiPaid?'✓ もらった':'まだ(タップでもらった)'}</span>`;
+}
+window.kkToggle=async function(el){
+  const id=el.dataset.kkt,r=records.find(x=>x.id===id)||histRecs.find(x=>x.id===id);if(!r)return;
+  const paid=!r.kakeiPaid;
+  try{
+    await updateDoc(doc(db,'users',uid,'records',id),{kakeiPaid:paid,kakeiPaidAt:paid?Date.now():null});
+    r.kakeiPaid=paid;
+    el.classList.toggle('paid',paid);el.textContent=`🏠 家計 ${fmt(kkAmt(r))} ・ ${paid?'✓ もらった':'まだ(タップでもらった)'}`;
+    toast(paid?'もらった ✓':'「まだ」に戻した');
+    if(detailReopen&&(document.getElementById('card-detail-bg').classList.contains('on')||document.getElementById('day-modal-bg').classList.contains('on')))detailReopen();
+  }catch(e){console.error(e);toast('更新失敗');}
+};
+let detailReopen=null;
+function kkSummary(items){
+  const kk=items.filter(r=>kkAmt(r)>0);if(!kk.length)return '';
+  const all=items.reduce((a,r)=>a+(Number(r.amount)||0),0);
+  const yet=kk.filter(r=>!r.kakeiPaid).reduce((a,r)=>a+kkAmt(r),0),got=kk.filter(r=>r.kakeiPaid).reduce((a,r)=>a+kkAmt(r),0);
+  return `<div class="detail-sub">使った合計 <b>${fmt(all)}</b> のうち 🏠 家計の分 <b>${fmt(yet+got)}</b><br>まだ <b style="color:#ffc857;">${fmt(yet)}</b> ・ もらった <b>${fmt(got)}</b></div>`;
+}
 window.showCardDetail=function(card){
+  detailReopen=()=>window.showCardDetail(card);
   const items=records.filter(r=>r.card===card).sort((a,b)=>b.createdAt-a.createdAt);
   document.getElementById('card-detail-title').textContent='💳 '+card;
   if(!items.length){document.getElementById('card-detail-list').innerHTML='<div class="empty">記録なし</div>';}
   else{
     const total=items.reduce((s,r)=>s+myAmt(r),0);
     document.getElementById('card-detail-list').innerHTML=
-      `<div class="detail-total">${fmt(total)}</div>`+
-      items.map(r=>{const d=new Date(r.createdAt);return `<div class="detail-item" onclick="document.getElementById('card-detail-bg').classList.remove('on');setTimeout(()=>window.editR('${r.id}'),100);" style="cursor:pointer;"><div class="detail-ico">${catIcon(r.cat)}</div><div class="detail-body"><div class="detail-cat">${r.cat}</div><div class="detail-note">${(d.getMonth()+1)+'/'+d.getDate()}${r.note?' · '+r.note:''}</div></div><div style="text-align:right;"><div class="detail-amt">${fmt(r.amount)}</div><div style="font-size:10px;color:var(--t3);">タップで編集</div></div></div>`;}).join('');
+      `<div class="detail-total">${fmt(total)}</div>`+(kkSummary(items)||'')+
+      items.map(r=>{const d=new Date(r.createdAt);return `<div class="detail-item" onclick="document.getElementById('card-detail-bg').classList.remove('on');setTimeout(()=>window.editR('${r.id}'),100);" style="cursor:pointer;"><div class="detail-ico">${catIcon(r.cat)}</div><div class="detail-body"><div class="detail-cat">${r.cat}</div><div class="detail-note">${(d.getMonth()+1)+'/'+d.getDate()}${r.note?' · '+esc(r.note):''}</div>${kkBadgeTap(r)}</div><div style="text-align:right;"><div class="detail-amt">${fmt(r.amount)}</div><div style="font-size:10px;color:var(--t3);">タップで編集</div></div></div>`;}).join('');
   }
   document.getElementById('card-detail-bg').classList.add('on');
 };

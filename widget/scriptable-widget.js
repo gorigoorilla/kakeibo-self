@@ -119,6 +119,7 @@ async function build() {
   left.addSpacer(6);
   text(left, hasBudget ? "使用 " + yen(d.used) + " / " + yen(d.budget) : "予算は未設定", 10, C.t2);
   if (hasBudget && !over && d.perDay > 0) text(left, "1日あたり " + yen(d.perDay) + "(残り" + d.daysLeft + "日)", 10, C.t3);
+  if (d.hesoPending > 0) text(left, "🐷 へそくり " + yen(d.hesoPending) + " まだ！", 10, C.red, "bold");
 
   // 右:取込待ち・未分類(中サイズのみ)
   if (family !== "small") {

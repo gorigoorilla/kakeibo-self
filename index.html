@@ -318,6 +318,18 @@ button,input,select{font-family:inherit;}
 .kk-ok{height:34px;padding:0 12px;border-radius:10px;border:1px solid var(--acc);background:transparent;color:var(--acc);font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;}
 .kk-total{display:flex;justify-content:space-between;align-items:baseline;padding:4px 0 12px;border-bottom:1px solid var(--bd2);}
 .kk-total b{font-family:var(--num);font-size:22px;color:#ffc857;}
+.pay-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;}
+.pay-btn{height:34px;padding:0 14px;border-radius:99px;border:1px solid var(--bd2);background:var(--sur2,transparent);color:var(--t1);font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;}
+.pay-btn:active{transform:scale(.96);}
+.pay-break{font-family:var(--num);font-size:11px;color:var(--t3);line-height:1.6;text-align:right;}
+.inbox-banner.heso{background:linear-gradient(135deg,rgba(255,107,129,.2),rgba(255,107,129,.05));border-color:rgba(255,107,129,.55);}
+.inbox-banner.heso .ib-ico{background:rgba(255,107,129,.2);}
+.inbox-banner.heso .ib-title{color:var(--red);}
+.pay-calc{margin-top:14px;padding:12px 14px;border-radius:14px;background:var(--sur3);font-family:var(--num);font-size:13px;color:var(--t2);}
+.pay-calc div{display:flex;justify-content:space-between;padding:2px 0;}
+.pay-calc .tot{border-top:1px solid var(--bd2);margin-top:6px;padding-top:8px;color:var(--t1);font-weight:700;font-size:16px;}
+.pay-calc .tot b{color:var(--acc);}
+.pay-mnav{display:flex;align-items:center;justify-content:center;gap:14px;margin:-6px 0 12px;font-weight:700;}
 .modal-del{display:block;width:100%;margin-top:12px;height:46px;border-radius:16px;border:1px solid var(--red);background:transparent;color:var(--red);font-size:14px;font-weight:700;cursor:pointer;}
 .modal-del:active{background:rgba(255,107,129,.12);}
 
@@ -368,6 +380,12 @@ button,input,select{font-family:inherit;}
           <div class="budget-stat" id="h-budget-label">予算未設定</div>
           <div class="budget-stat" id="h-pct"></div>
         </div>
+        <div class="pay-row"><button class="pay-btn" id="pay-open">💴 給料を入れる</button><div class="pay-break" id="pay-break"></div></div>
+      </div>
+      <div class="inbox-banner heso" id="heso-banner">
+        <div class="ib-ico">🐷</div>
+        <div class="ib-body"><div class="ib-title" id="heso-title"></div><div class="ib-sub">へそくりに送ったらタップしてチェック</div></div>
+        <div class="ib-arrow">›</div>
       </div>
       <!-- メール取込のお知らせ -->
       <div class="inbox-banner" id="inbox-banner">
@@ -636,6 +654,23 @@ button,input,select{font-family:inherit;}
   </div>
 </div>
 
+<!-- 給料モーダル -->
+<div class="modal-bg" id="pay-modal-bg">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <button class="modal-close" id="pay-modal-close">×</button>
+    <div class="modal-title">💴 給料を入れる</div>
+    <div class="pay-mnav"><button class="mnav" id="pay-pm">&#8249;</button><span id="pay-month"></span><button class="mnav" id="pay-nm">&#8250;</button></div>
+    <div class="set-note" style="text-align:center;margin:-6px 0 12px;">月末の給料は「翌月」の使ってOKになるで</div>
+    <div class="modal-row"><div class="modal-label">手取り</div><input class="modal-input modal-amt-big" type="number" id="pay-take" inputmode="numeric" placeholder="0"></div>
+    <div class="modal-row"><div class="modal-label">家に入れる分</div><input class="modal-input" type="number" id="pay-home" inputmode="numeric" placeholder="0"></div>
+    <div class="modal-row"><div class="modal-label">🐷 へそくりに逃がす分(残業代から)</div><input class="modal-input" type="number" id="pay-heso" inputmode="numeric" placeholder="0"></div>
+    <div class="pay-calc" id="pay-calc"></div>
+    <div class="modal-btns"><button class="modal-btn cancel" id="pay-cancel">キャンセル</button><button class="modal-btn save" id="pay-save">保存</button></div>
+    <button class="modal-del" id="pay-del" style="display:none;">この月の給料を消す</button>
+  </div>
+</div>
+
 <!-- 家計からもらう分モーダル -->
 <div class="modal-bg" id="kk-modal-bg">
   <div class="modal">
@@ -690,6 +725,11 @@ function fmt(n){return'¥'+Math.round(n).toLocaleString();}
 // 家計からもらう分(kakei)は自分の予算から外す
 function kkAmt(r){return Math.max(0,Math.min(Number(r.kakei)||0,Number(r.amount)||0));}
 function myAmt(r){return (Number(r.amount)||0)-kkAmt(r);}
+// 給料:settings.pay['2027-01']={take,home,heso,hesoSent,hesoSentAt} → その月の「使ってOK」
+function payKey(y,m){return y+'-'+String(m+1).padStart(2,'0');}
+function payFor(y,m){const p=(settings.pay||{})[payKey(y,m)];return p&&Number(p.take)>0?p:null;}
+function fixedFor(y,m){return (settings.fixedExp||[]).filter(f=>f.freq==='monthly'||(f.freq==='yearly'&&Number(f.month)===m+1)).reduce((a,f)=>a+(Number(f.amount)||0),0);}
+function okFor(p,y,m){return (Number(p.take)||0)-(Number(p.home)||0)-fixedFor(y,m)-(Number(p.heso)||0);}
 function todayStr(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),2000);}
 function recCol(){return collection(db,'users',uid,'records');}
@@ -855,11 +895,22 @@ function setLabels(){
   ['ml2','ml3'].forEach(id=>{const e=document.getElementById(id);if(e)e.textContent=t;});
 }
 function renderHome(){
-  const total=records.reduce((s,r)=>s+myAmt(r),0);
-  const budget=settings.totalBudget||0;
-  if(budget>0){
+  const pay=payFor(cy,cm);
+  // 給料が入ってる月は、固定費は枠から先に引いてるので記録の固定費は数えない
+  const total=records.reduce((s,r)=>s+(pay&&r.isFixed?0:myAmt(r)),0);
+  const budget=pay?Math.max(0,okFor(pay,cy,cm)):(settings.totalBudget||0);
+  const br=document.getElementById('pay-break');
+  if(pay){
+    br.innerHTML=`手取り ${fmt(pay.take)} − 家 ${fmt(pay.home||0)}<br>− 固定費 ${fmt(fixedFor(cy,cm))} − 🐷 ${fmt(pay.heso||0)}${pay.heso>0?(pay.hesoSent?' ✓':' <span style="color:var(--red);">まだ</span>'):''}`;
+    document.getElementById('pay-open').textContent='💴 給料を直す';
+  }else{
+    br.textContent=settings.totalBudget?'給料未入力:設定の予算で計算中':'';
+    document.getElementById('pay-open').textContent='💴 給料を入れる';
+  }
+  renderHesoBanner();
+  if(budget>0||pay){
     const remain=budget-total;
-    const pct=Math.min(100,Math.round(total/budget*100));
+    const pct=budget>0?Math.min(100,Math.round(total/budget*100)):100;
     const remainPct=Math.max(0,100-pct);
     const barColor=remain<0?'#ff6b81':pct>=80?'#ffc857':'#c8f560';
     // 残りをでかく表示
@@ -871,7 +922,7 @@ function renderHome(){
     // バーは残り量を表示（右から減る）
     document.getElementById('budget-fill').style.width=remainPct+'%';
     document.getElementById('budget-fill').style.background=barColor;
-    document.getElementById('h-budget-label').innerHTML=`予算 <strong>${fmt(budget)}</strong>`;
+    document.getElementById('h-budget-label').innerHTML=`${pay?'使ってOK':'予算'} <strong>${fmt(budget)}</strong>`;
     document.getElementById('h-pct').textContent=remain<0?'予算超過！':pct+'% 使用';
   } else {
     document.getElementById('h-remain').textContent='--';
@@ -1182,6 +1233,72 @@ document.getElementById('modal-save').addEventListener('click',async()=>{
     await updateDoc(doc(db,'users',uid,'records',editingId),{kakei,kakeiPaid:kakei>0?kkEdit.paid:null,kakeiPaidAt:kakei>0&&kkEdit.paid?(records.find(x=>x.id===editingId)?.kakeiPaidAt||Date.now()):null,amount:a,cat:document.getElementById('modal-cat').value,card:document.getElementById('modal-card').value,note:document.getElementById('modal-note').value.trim(),year:nd.getFullYear(),month:nd.getMonth(),createdAt:nd.getTime()+43200000});
     document.getElementById('edit-modal').classList.remove('on');toast('更新しました ✓');
   }catch(e){toast('更新失敗');}
+});
+
+// ── 給料 → 使ってOK / へそくり ──
+let payY=0,payM=0;
+function openPay(){
+  const t=new Date();
+  // 今月を見てて20日以降なら、月末の給料=翌月分として開く(今月分を直すときは‹で戻る)
+  payY=cy;payM=cm;
+  if(cy===t.getFullYear()&&cm===t.getMonth()&&t.getDate()>=20){payM++;if(payM>11){payM=0;payY++;}}
+  fillPay();document.getElementById('pay-modal-bg').classList.add('on');
+}
+function fillPay(){
+  const p=(settings.pay||{})[payKey(payY,payM)]||null;
+  document.getElementById('pay-month').textContent=`${payY}年${payM+1}月に使う分`;
+  document.getElementById('pay-take').value=p?p.take:'';
+  document.getElementById('pay-home').value=p?(p.home??''):(settings.payHome||'');
+  document.getElementById('pay-heso').value=p?(p.heso||''):'';
+  document.getElementById('pay-del').style.display=p?'block':'none';
+  calcPay();
+}
+function payInputs(){return{take:parseFloat(document.getElementById('pay-take').value)||0,home:parseFloat(document.getElementById('pay-home').value)||0,heso:parseFloat(document.getElementById('pay-heso').value)||0};}
+function calcPay(){
+  const v=payInputs(),fx=fixedFor(payY,payM),ok=v.take-v.home-fx-v.heso;
+  document.getElementById('pay-calc').innerHTML=`<div><span>手取り</span><span>${fmt(v.take)}</span></div><div><span>− 家に入れる分</span><span>${fmt(v.home)}</span></div><div><span>− 固定費(${payM+1}月分・自動)</span><span>${fmt(fx)}</span></div><div><span>− 🐷 へそくり</span><span>${fmt(v.heso)}</span></div><div class="tot"><span>使ってOK</span><b style="${ok<0?'color:var(--red);':''}">${ok<0?'-':''}${fmt(Math.abs(ok))}</b></div>`;
+}
+['pay-take','pay-home','pay-heso'].forEach(id=>document.getElementById(id).addEventListener('input',calcPay));
+document.getElementById('pay-pm').addEventListener('click',()=>{payM--;if(payM<0){payM=11;payY--;}fillPay();});
+document.getElementById('pay-nm').addEventListener('click',()=>{payM++;if(payM>11){payM=0;payY++;}fillPay();});
+document.getElementById('pay-open').addEventListener('click',openPay);
+['pay-modal-close','pay-cancel'].forEach(id=>document.getElementById(id).addEventListener('click',()=>document.getElementById('pay-modal-bg').classList.remove('on')));
+document.getElementById('pay-modal-bg').addEventListener('click',e=>{if(e.target.id==='pay-modal-bg')e.target.classList.remove('on');});
+document.getElementById('pay-save').addEventListener('click',async()=>{
+  const v=payInputs();
+  if(v.take<=0){toast('手取りを入れてな');return;}
+  if(v.take-v.home-fixedFor(payY,payM)-v.heso<0&&!confirm('使ってOKがマイナスになるけど保存する?'))return;
+  const k=payKey(payY,payM),old=(settings.pay||{})[k]||{};
+  settings.pay={...(settings.pay||{}),[k]:{take:v.take,home:v.home,heso:v.heso,hesoSent:v.heso>0?(old.heso===v.heso?!!old.hesoSent:false):false,hesoSentAt:old.heso===v.heso?(old.hesoSentAt||null):null,savedAt:Date.now()}};
+  settings.payHome=v.home;
+  await saveSettingsToDb();
+  document.getElementById('pay-modal-bg').classList.remove('on');
+  if(payY!==cy||payM!==cm){cy=payY;cm=payM;subscribe();}else renderAll();
+});
+document.getElementById('pay-del').addEventListener('click',async()=>{
+  const k=payKey(payY,payM);
+  if(!confirm(`${payY}年${payM+1}月の給料を消す?(設定の予算で計算に戻る)`))return;
+  const p={...(settings.pay||{})};delete p[k];settings.pay=p;
+  await saveSettingsToDb();document.getElementById('pay-modal-bg').classList.remove('on');renderAll();
+});
+function hesoPending(){return Object.entries(settings.pay||{}).filter(([k,p])=>Number(p.heso)>0&&!p.hesoSent).sort(([a],[b])=>a.localeCompare(b));}
+function renderHesoBanner(){
+  const el=document.getElementById('heso-banner');if(!el)return;
+  const list=hesoPending();
+  el.classList.toggle('on',list.length>0);
+  if(!list.length)return;
+  const sum=list.reduce((a,[,p])=>a+Number(p.heso),0);
+  const ms=list.map(([k])=>Number(k.split('-')[1])+'月分').join('・');
+  document.getElementById('heso-title').textContent=`へそくり ${fmt(sum)} まだ送ってない！(${ms})`;
+}
+document.getElementById('heso-banner').addEventListener('click',async()=>{
+  const list=hesoPending();if(!list.length)return;
+  for(const [k,p] of list){
+    const [y,m]=k.split('-');
+    if(!confirm(`${y}年${Number(m)}月分のへそくり ${fmt(p.heso)}、送った?`))continue;
+    settings.pay[k]={...p,hesoSent:true,hesoSentAt:Date.now()};
+  }
+  await saveSettingsToDb();renderAll();
 });
 
 // 家計からもらう:編集画面

@@ -48,11 +48,26 @@ function widgetData() {
   const lastDay = new Date(y, m + 1, 0).getDate();
 
   const settings = fsGet('meta/settings');
-  const budget = num(settings && settings.totalBudget);
+  // 給料が入ってる月は「手取り − 家に入れる分 − 固定費 − へそくり」が使ってOK
+  const payMap = (settings && settings.pay) || {};
+  const pay = payMap[y + '-' + ('0' + (m + 1)).slice(-2)];
+  const hasPay = pay && num(pay.take) > 0;
+  const fixed = ((settings && settings.fixedExp) || []).filter(function (f) {
+    return f.freq === 'monthly' || (f.freq === 'yearly' && num(f.month) === m + 1);
+  }).reduce(function (a, f) { return a + num(f.amount); }, 0);
+  const budget = hasPay
+    ? Math.max(0, num(pay.take) - num(pay.home) - fixed - num(pay.heso))
+    : num(settings && settings.totalBudget);
+  let hesoPending = 0;
+  Object.keys(payMap).forEach(function (k) {
+    const p = payMap[k];
+    if (p && num(p.heso) > 0 && !p.hesoSent) hesoPending += num(p.heso);
+  });
 
   const recs = fsQuery('records', [['year', y], ['month', m]]);
   let used = 0, uncat = 0;
   recs.forEach(function (r) {
+    if (hasPay && r.isFixed) return; // 固定費は使ってOKから先に引いてある
     // 家計からもらう分(kakei)は自分の予算から外す
     used += num(r.amount) - Math.max(0, Math.min(num(r.kakei), num(r.amount)));
     if (r.cat === '未分類') uncat++;
@@ -70,6 +85,7 @@ function widgetData() {
     daysLeft: daysLeft,
     inbox: inbox,
     uncat: uncat,
+    hesoPending: hesoPending,
     updated: Utilities.formatDate(now, 'Asia/Tokyo', 'HH:mm'),
   };
 }

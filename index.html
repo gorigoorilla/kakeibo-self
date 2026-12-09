@@ -354,6 +354,15 @@ button,input,select{font-family:inherit;}
 #snack{position:fixed;left:16px;right:16px;bottom:calc(var(--nav-h) + var(--safe) + 14px);display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px 12px 18px;border-radius:16px;background:var(--t1);color:var(--acc-ink);font-size:13px;font-weight:700;z-index:1000;box-shadow:0 10px 30px rgba(0,0,0,.45);transform:translateY(20px);opacity:0;pointer-events:none;transition:all .22s;}
 #snack.on{transform:none;opacity:1;pointer-events:auto;}
 #snack button{border:none;background:var(--acc-ink);color:var(--t1);font-weight:700;font-size:13px;padding:8px 14px;border-radius:10px;cursor:pointer;}
+.mnow{display:none;height:32px;padding:0 12px;border-radius:99px;border:1px solid var(--acc);background:var(--acc-soft);color:var(--acc);font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;}
+.mnow.on{display:block;}
+.trend-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:-4px 0 10px;}
+.trend-head b{font-family:var(--num);font-size:20px;color:var(--t1);}
+.trend-head span{font-size:12px;color:var(--t2);}
+.trend-hint{font-size:11px;color:var(--t3);text-align:center;margin-top:6px;}
+.pie-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;}
+.pie-center span{font-size:11px;color:var(--t3);}
+.pie-center b{font-family:var(--num);font-size:20px;color:var(--t1);margin-top:2px;}
 .modal-del{display:block;width:100%;margin-top:12px;height:46px;border-radius:16px;border:1px solid var(--red);background:transparent;color:var(--red);font-size:14px;font-weight:700;cursor:pointer;}
 .modal-del:active{background:rgba(255,107,129,.12);}
 
@@ -392,6 +401,7 @@ button,input,select{font-family:inherit;}
         <div class="hd-month-row">
           <button class="mnav" id="pm">&#8249;</button>
           <div id="month-label"></div>
+          <button class="mnow" type="button">今月に戻る</button>
           <button class="mnav" id="nm">&#8250;</button>
         </div>
         <div class="big-num">
@@ -454,7 +464,7 @@ button,input,select{font-family:inherit;}
       </div>
       <div class="inp-body">
         <div class="fsec" id="usual-sec" style="display:none;">
-          <div class="fl">いつもの<span style="font-weight:500;">タップで入力欄にセット</span></div>
+          <div class="fl">いつもの<span style="font-weight:500;">2回以上入れたメモを回数が多い順に</span></div>
           <div class="usual-row" id="usual-row"></div>
         </div>
         <div class="fsec">
@@ -494,6 +504,7 @@ button,input,select{font-family:inherit;}
         <div class="hd-month-row" style="margin-bottom:0;">
           <button class="mnav" id="pm2">&#8249;</button>
           <div id="ml2" style="font-size:18px;font-weight:700;color:#fff;flex:1;"></div>
+          <button class="mnow" type="button">今月に戻る</button>
           <button class="mnav" id="nm2">&#8250;</button>
         </div>
       </div>
@@ -503,12 +514,14 @@ button,input,select{font-family:inherit;}
             <span>月の推移(1年)</span>
             <select class="ix-sel" id="trend-cat" style="width:auto;height:32px;font-size:12px;"></select>
           </div>
+          <div class="trend-head" id="trend-head"></div>
           <div style="height:200px;"><canvas id="trend-chart"></canvas></div>
+          <div class="trend-hint">棒をタップするとその月を表示(グラフはずっと今月まで出る)</div>
           <div class="trend-sum" id="trend-sum"></div>
         </div>
         <div class="chart-card">
           <div class="chart-title">カテゴリ別支出</div>
-          <div style="height:200px;margin-bottom:16px;"><canvas id="pie-chart"></canvas></div>
+          <div style="height:200px;margin-bottom:16px;position:relative;"><canvas id="pie-chart"></canvas><div class="pie-center"><span id="pie-c-label"></span><b id="pie-c-val"></b></div></div>
           <div id="cat-bars" class="cat-bars"></div>
         </div>
         <div class="chart-card">
@@ -529,6 +542,7 @@ button,input,select{font-family:inherit;}
         <div class="cal-month-row">
           <button class="mnav" id="pm3">&#8249;</button>
           <div id="ml3" style="font-size:18px;font-weight:700;color:#fff;flex:1;"></div>
+          <button class="mnow" type="button">今月に戻る</button>
           <button class="mnav" id="nm3">&#8250;</button>
         </div>
       </div>
@@ -911,9 +925,10 @@ function subscribe(){
   unsubscribe=onSnapshot(q,snap=>{
     records=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>b.createdAt-a.createdAt);
     document.getElementById('month-label').textContent=cy+'年'+(cm+1)+'月';
-    renderAll();
+    setLabels();renderAll();
   },()=>{});
 }
+document.querySelectorAll('.mnow').forEach(b=>b.addEventListener('click',()=>{const n=new Date();cy=n.getFullYear();cm=n.getMonth();setLabels();subscribe();}));
 function changeMonth(d){cm+=d;if(cm<0){cm=11;cy--;}else if(cm>11){cm=0;cy++;}subscribe();}
 document.getElementById('pm').addEventListener('click',()=>changeMonth(-1));
 document.getElementById('nm').addEventListener('click',()=>changeMonth(1));
@@ -932,6 +947,8 @@ function renderAll(){
 }
 function setLabels(){
   const t=cy+'年'+(cm+1)+'月';
+  const n=new Date(),isNow=n.getFullYear()===cy&&n.getMonth()===cm;
+  document.querySelectorAll('.mnow').forEach(b=>b.classList.toggle('on',!isNow));
   ['ml2','ml3'].forEach(id=>{const e=document.getElementById(id);if(e)e.textContent=t;});
 }
 function renderHome(){
@@ -1048,7 +1065,7 @@ function renderHist(){
 // ── 過去の記録(1年分)を読んでおく:月の推移と「前回のカテゴリ」に使う ──
 async function loadHistory(){
   if(!uid)return;
-  const need=[cy-1,cy].filter(y=>!histYears.has(y));
+  const ty=new Date().getFullYear();const need=[...new Set([cy-1,cy,ty-1,ty])].filter(y=>!histYears.has(y));
   if(!need.length)return;
   for(const y of need){
     const qs=await getDocs(query(recCol(),where('year','==',y)));
@@ -1088,30 +1105,41 @@ function renderTrend(){
   const prev=sel.value||'';
   sel.innerHTML='<option value="">ぜんぶ</option>'+settings.expCats.map(c=>`<option${c===prev?' selected':''}>${esc(c)}</option>`).join('');
   const cat=sel.value;
+  // 右端はいつも「今月」(未来の月を見てるときはその月)。月を切り替えても窓はずれへん
+  const nw=new Date();let ey=nw.getFullYear(),em=nw.getMonth();
+  if(cy*12+cm>ey*12+em){ey=cy;em=cm;}
   const months=[];
-  for(let i=11;i>=0;i--){let y=cy,m=cm-i;while(m<0){m+=12;y--;}months.push([y,m]);}
+  for(let i=11;i>=0;i--){let y=ey,m=em-i;while(m<0){m+=12;y--;}months.push([y,m]);}
   const sum={};
   const add=r=>{if(cat&&r.cat!==cat)return;const k=r.year+'-'+r.month;sum[k]=(sum[k]||0)+myAmt(r);};
   histRecs.forEach(r=>{if(!(r.year===cy&&r.month===cm))add(r);});
   records.forEach(add); // 表示中の月は最新のを使う
   const vals=months.map(([y,m])=>sum[y+'-'+m]||0);
-  const budget=!cat?Number(settings.totalBudget)||0:0;
+  const bud=months.map(([y,m])=>{if(cat)return 0;const p=payFor(y,m);return p?Math.max(0,okFor(p,y,m)):(Number(settings.totalBudget)||0);});
+  const budget=bud.some(v=>v>0);
+  const vals2=months.map(([y,m],i)=>{if(cat)return vals[i];const p=payFor(y,m);if(!p)return vals[i];
+    // 給料を入れた月は「使ってOK」と比べるので固定費の記録は外す
+    const src=(y===cy&&m===cm)?records:histRecs.filter(r=>r.year===y&&r.month===m);return src.reduce((a,r)=>a+(r.isFixed?0:myAmt(r)),0);});
   const labels=months.map(([y,m])=>(m+1)+'月');
+  const selI=months.findIndex(([y,m])=>y===cy&&m===cm);
   const colors=months.map(([y,m],i)=>{
-    if(budget&&vals[i]>budget)return '#ff6b81';
-    return (y===cy&&m===cm)?'#c8f560':'#3a404a';
+    const over=bud[i]&&vals2[i]>bud[i];
+    if(i===selI)return over?'#ff6b81':'#c8f560';
+    return over?'rgba(255,107,129,.45)':'#3a404a';
   });
+  const th=document.getElementById('trend-head');
+  if(selI>=0)th.innerHTML=`<span>${cy}年${cm+1}月${cat?'('+esc(cat)+')':''}</span><b>${fmt(vals[selI])}</b>`+(bud[selI]?`<span>${budget&&payFor(cy,cm)?'使ってOK':'予算'} ${fmt(bud[selI])}${vals2[selI]>bud[selI]?' <span style="color:var(--red);">オーバー</span>':''}</span>`:'');
   if(trendInst){trendInst.destroy();trendInst=null;}
   if(typeof Chart!=='undefined'){
     const ds=[{type:'bar',data:vals,backgroundColor:colors,borderRadius:6,borderSkipped:false,maxBarThickness:22}];
-    if(budget)ds.push({type:'line',data:months.map(()=>budget),borderColor:'rgba(255,200,87,0.7)',borderDash:[4,4],borderWidth:1.5,pointRadius:0});
+    if(budget)ds.push({type:'line',data:bud.map(v=>v||null),borderColor:'rgba(255,200,87,0.7)',borderDash:[4,4],borderWidth:1.5,pointRadius:0,stepped:'middle',spanGaps:true});
     trendInst=new Chart(document.getElementById('trend-chart'),{
       data:{labels,datasets:ds},
       options:{responsive:true,maintainAspectRatio:false,animation:{duration:300},
         plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.datasetIndex===1?'予算 '+fmt(c.raw):fmt(c.raw)}}},
-        scales:{x:{grid:{display:false},ticks:{color:'#646b78',font:{size:9},maxRotation:0,autoSkip:false,callback:function(v,i){return labels[i].replace('月','');}}},
+        scales:{x:{grid:{display:false},ticks:{color:ctx=>ctx.index===selI?'#c8f560':'#646b78',font:ctx=>({size:ctx.index===selI?11:9,weight:ctx.index===selI?'700':'400'}),maxRotation:0,autoSkip:false,callback:function(v,i){return labels[i].replace('月','');}}},
                 y:{grid:{color:'rgba(255,255,255,0.05)'},border:{display:false},ticks:{color:'#646b78',font:{size:10},callback:v=>v>=10000?(v/10000)+'万':v.toLocaleString()}}},
-        onClick:(e,els)=>{const el=els.find(x=>x.datasetIndex===0);if(!el)return;const [y,m]=months[el.index];if(y===cy&&m===cm)return;cy=y;cm=m;subscribe();}
+        onClick:(e,els,ch)=>{let idx=els.length?els[0].index:null;if(idx==null){const xs=ch.scales.x;idx=xs.getValueForPixel(e.x);}if(idx==null||idx<0||idx>11)return;const [y,m]=months[idx];if(y===cy&&m===cm)return;cy=y;cm=m;subscribe();}
       }
     });
   }
@@ -1120,9 +1148,10 @@ function renderTrend(){
   const mx=Math.max(0,...vals),mi=vals.indexOf(mx);
   // 今月を見てるときは、先月の「同じ日まで」と比べる(月の途中で比べても意味ないから)
   const now=new Date(),isNow=cy===now.getFullYear()&&cm===now.getMonth();
-  let prevV=vals[10];const cur=vals[11];
-  if(isNow){
-    const [py,pm]=months[10];
+  const si=selI>=0?selI:11;
+  let prevV=si>0?vals[si-1]:0;const cur=vals[si];
+  if(isNow&&si>0){
+    const [py,pm]=months[si-1];
     prevV=histRecs.filter(r=>r.year===py&&r.month===pm&&(!cat||r.cat===cat)&&new Date(r.createdAt).getDate()<=now.getDate()).reduce((a,r)=>a+myAmt(r),0);
   }
   const diff=prevV?Math.round((cur-prevV)/prevV*100):null;
@@ -1139,6 +1168,8 @@ function renderChart(){
   const vals=cats.map(c=>cm2[c]);
   const cols=cats.map((_,i)=>COLORS[i%COLORS.length]);
   const total=vals.reduce((s,v)=>s+v,0);
+  document.getElementById('pie-c-label').textContent=`${cm+1}月の合計`;
+  document.getElementById('pie-c-val').textContent=fmt(total);
   if(cats.length){
     pieInst=new Chart(document.getElementById('pie-chart'),{type:'doughnut',data:{labels:cats,datasets:[{data:vals,backgroundColor:cols,borderColor:'#141619',borderWidth:3,borderRadius:6,spacing:2}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},cutout:'74%'}});
   }
@@ -1467,7 +1498,7 @@ let usualCache=[];
 function renderUsual(){
   usualCache=usualList();
   document.getElementById('usual-sec').style.display=usualCache.length?'':'none';
-  document.getElementById('usual-row').innerHTML=usualCache.map((u,i)=>`<button class="usual" data-u="${i}" type="button"><b>${catIcon(u.cat)} ${esc(u.note)}</b><span>${u.amount?fmt(u.amount)+' ・ ':''}${esc(u.card)}</span></button>`).join('');
+  document.getElementById('usual-row').innerHTML=usualCache.map((u,i)=>`<button class="usual" data-u="${i}" type="button"><b>${catIcon(u.cat)} ${esc(u.note)}</b><span>${u.amount?fmt(u.amount)+' ・ ':''}${esc(u.card)} ・ ${u.n}回</span></button>`).join('');
 }
 document.getElementById('usual-row').addEventListener('click',e=>{
   const b=e.target.closest('[data-u]');if(!b)return;const u=usualCache[+b.dataset.u];if(!u)return;

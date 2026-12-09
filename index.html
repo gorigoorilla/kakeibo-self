@@ -330,6 +330,30 @@ button,input,select{font-family:inherit;}
 .pay-calc .tot{border-top:1px solid var(--bd2);margin-top:6px;padding-top:8px;color:var(--t1);font-weight:700;font-size:16px;}
 .pay-calc .tot b{color:var(--acc);}
 .pay-mnav{display:flex;align-items:center;justify-content:center;gap:14px;margin:-6px 0 12px;font-weight:700;}
+.todo-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 16px 12px;}
+.todo-grid:empty{display:none;}
+.todo-grid .inbox-banner{margin:0;padding:10px 12px;border-radius:16px;gap:9px;min-width:0;}
+.todo-grid .inbox-banner .ib-body{min-width:0;flex:1;}
+.todo-grid .ib-ico{width:30px;height:30px;border-radius:10px;font-size:15px;}
+.todo-grid .ib-title{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.todo-grid .ib-sub,.todo-grid .ib-arrow{display:none;}
+.todo-grid .inbox-banner.heso{grid-column:1/-1;padding:12px 14px;}
+.todo-grid .inbox-banner.heso .ib-sub{display:block;color:var(--t2);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.todo-grid .inbox-banner.heso .ib-arrow{display:block;color:var(--red);}
+.hist-day-total{float:right;font-family:var(--num);color:var(--t2);font-weight:700;}
+.usual-row{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 4px;scrollbar-width:none;-webkit-overflow-scrolling:touch;}
+.usual-row::-webkit-scrollbar{display:none;}
+.usual{flex-shrink:0;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:9px 13px;border-radius:14px;border:1px solid var(--bd);background:var(--sur);color:var(--t1);font-size:13px;font-weight:700;cursor:pointer;max-width:170px;}
+.usual span{font-family:var(--num);font-size:11px;color:var(--t3);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;}
+.usual b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;}
+.usual:active{transform:scale(.96);border-color:var(--acc);}
+#btn-exp{position:sticky;bottom:12px;z-index:6;}
+.rec-wrap{position:relative;overflow:hidden;}
+.rec-wrap .rec-swipe-bg{position:absolute;inset:0;display:flex;align-items:center;justify-content:flex-end;padding-right:22px;background:var(--red);color:#fff;font-weight:700;font-size:13px;}
+.rec-wrap .rec{position:relative;background:var(--sur,#16181c);touch-action:pan-y;}
+#snack{position:fixed;left:16px;right:16px;bottom:calc(var(--nav-h) + var(--safe) + 14px);display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px 12px 18px;border-radius:16px;background:var(--t1);color:var(--acc-ink);font-size:13px;font-weight:700;z-index:1000;box-shadow:0 10px 30px rgba(0,0,0,.45);transform:translateY(20px);opacity:0;pointer-events:none;transition:all .22s;}
+#snack.on{transform:none;opacity:1;pointer-events:auto;}
+#snack button{border:none;background:var(--acc-ink);color:var(--t1);font-weight:700;font-size:13px;padding:8px 14px;border-radius:10px;cursor:pointer;}
 .modal-del{display:block;width:100%;margin-top:12px;height:46px;border-radius:16px;border:1px solid var(--red);background:transparent;color:var(--red);font-size:14px;font-weight:700;cursor:pointer;}
 .modal-del:active{background:rgba(255,107,129,.12);}
 
@@ -382,9 +406,10 @@ button,input,select{font-family:inherit;}
         </div>
         <div class="pay-row"><button class="pay-btn" id="pay-open">💴 給料を入れる</button><div class="pay-break" id="pay-break"></div></div>
       </div>
+      <div class="todo-grid">
       <div class="inbox-banner heso" id="heso-banner">
         <div class="ib-ico">🐷</div>
-        <div class="ib-body"><div class="ib-title" id="heso-title"></div><div class="ib-sub">送ったらタップしてチェック</div></div>
+        <div class="ib-body"><div class="ib-title" id="heso-title"></div><div class="ib-sub" id="heso-sub">送ったらタップしてチェック</div></div>
         <div class="ib-arrow">›</div>
       </div>
       <!-- メール取込のお知らせ -->
@@ -402,6 +427,7 @@ button,input,select{font-family:inherit;}
         <div class="ib-ico">🏠</div>
         <div class="ib-body"><div class="ib-title" id="kk-title"></div><div class="ib-sub">家計からまだもらってない分・タップで確認</div></div>
         <div class="ib-arrow">›</div>
+      </div>
       </div>
       <!-- カード別 -->
       <div class="cards-grid" id="cards-grid"></div>
@@ -427,6 +453,10 @@ button,input,select{font-family:inherit;}
         </div>
       </div>
       <div class="inp-body">
+        <div class="fsec" id="usual-sec" style="display:none;">
+          <div class="fl">いつもの<span style="font-weight:500;">タップで入力欄にセット</span></div>
+          <div class="usual-row" id="usual-row"></div>
+        </div>
         <div class="fsec">
           <div class="fl">カテゴリ</div>
           <select class="pick-src" id="exp-cat"></select>
@@ -574,6 +604,7 @@ button,input,select{font-family:inherit;}
 </div>
 
 <div id="toast"></div>
+<div id="snack"><span id="snack-msg"></span><button id="snack-undo">元に戻す</button></div>
 
 <!-- 編集モーダル -->
 <div class="modal-bg" id="edit-modal">
@@ -745,7 +776,8 @@ function inboxCol(){return collection(db,'users',uid,'inbox');}
 function esc(s){return String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));}
 function dateStr(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 function parseAmt(v){return parseInt(String(v??'').normalize('NFKC').replace(/[^\d]/g,''))||0;}
-function catIcon(c){return CI[c]||'📦';}
+const CI_KW=[['交通|電車|バス|タクシー','🚃'],['ガソリン|車|駐車','🚗'],['服|被服|衣','👕'],['趣味|ギター|音楽','🎸'],['積立|貯金|貯蓄|投資|NISA','🐷'],['美容|散髪|理容','💇'],['子|育児|保育|ベビー','🧸'],['医療|病院|薬','💊'],['本|書籍|勉強|教育','📚'],['酒|飲み','🍺'],['カフェ|コーヒー','☕'],['家電|電化','🔌'],['交際|プレゼント|ギフト','🎁'],['旅行|レジャー','✈️'],['通信|スマホ|携帯','📱'],['光熱|電気|ガス|水道','💡'],['保険','🛡️'],['ゲーム','🎮'],['住|家具|インテリア','🛋️'],['ペット','🐶'],['たばこ|タバコ','🚬'],['税|手数料','🧾']];
+function catIcon(c){if(CI[c])return CI[c];const k=CI_KW.find(([re])=>new RegExp(re).test(String(c||'')));return k?k[1]:'📦';}
 function cardColor(c){const i=(settings.cards||[]).indexOf(c);return COLORS[(i<0?0:i)%COLORS.length];}
 
 // ── チップ式ピッカー(見えへん<select>が本体、チップは見た目) ──
@@ -846,7 +878,7 @@ window.saveCardBudget=async function(card,val){
   renderAll();toast('予算を保存しました ✓');
 };
 function renderCatList(){
-  document.getElementById('exp-cat-list').innerHTML=(settings.expCats||[]).map((c,i)=>`<div class="cat-item"><span class="cat-name">${CI[c]||'📦'} ${c}</span><button class="cat-del" onclick="window.delCat(${i})">×</button></div>`).join('');
+  document.getElementById('exp-cat-list').innerHTML=(settings.expCats||[]).map((c,i)=>`<div class="cat-item"><span class="cat-name">${catIcon(c)} ${c}</span><button class="cat-del" onclick="window.delCat(${i})">×</button></div>`).join('');
 }
 function renderFixedList(){
   const el=document.getElementById('fixed-list');
@@ -896,6 +928,7 @@ function renderAll(){
   if(curTab==='hist')renderHist();
   if(curTab==='chart')renderChart();
   if(curTab==='cal')renderCalendar();
+  if(curTab==='input')renderUsual();
 }
 function setLabels(){
   const t=cy+'年'+(cm+1)+'月';
@@ -925,7 +958,9 @@ function renderHome(){
     remainEl.textContent=remain>=0?fmt(remain):`-${fmt(-remain)}`;
     remainEl.style.color=remain<0?'#ff6b81':'';
     // 使用額は小さく
-    document.getElementById('h-total').textContent=`使用 ${fmt(total)}`;
+    const t0=new Date(),isNow=t0.getFullYear()===cy&&t0.getMonth()===cm;
+    const dl=new Date(cy,cm+1,0).getDate()-t0.getDate()+1;
+    document.getElementById('h-total').innerHTML=`使用 ${fmt(total)}`+(isNow&&remain>0?` ・ <span style="color:var(--t1);font-weight:700;">1日 ${fmt(Math.floor(remain/dl))}</span>(残り${dl}日)`:'');
     // バーは残り量を表示（右から減る）
     document.getElementById('budget-fill').style.width=remainPct+'%';
     document.getElementById('budget-fill').style.background=barColor;
@@ -973,8 +1008,8 @@ function recHtml(r,withDel){
   const ds=(d.getMonth()+1)+'/'+(d.getDate());
   const del=withDel?`<button class="rec-del" onclick="event.stopPropagation();window.delR('${r.id}')">×</button>`:'';
   const metas=[ds,r.card,r.note].filter(Boolean);
-  return `<div class="rec" onclick="window.editR('${r.id}')">
-    <div class="rec-ico">${CI[r.cat]||'📦'}</div>
+  return `<div class="rec-wrap"><div class="rec-swipe-bg">🗑 消す</div><div class="rec" data-rid="${r.id}" onclick="window.editR('${r.id}')">
+    <div class="rec-ico">${catIcon(r.cat)}</div>
     <div class="rec-body">
       <div class="rec-cat">${r.cat}</div>
       <div class="rec-meta">${metas.join('<span class="rec-meta-dot"></span>')}</div>
@@ -983,7 +1018,7 @@ function recHtml(r,withDel){
     <div style="display:flex;align-items:center;gap:8px;">
       <div><div class="rec-amt">-${fmt(r.amount)}</div>${kkAmt(r)>0&&myAmt(r)>0?`<div class="rec-amt-sub">自分 ${fmt(myAmt(r))}</div>`:''}</div>${del}
     </div>
-  </div>`;
+  </div></div>`;
 }
 function renderRecentList(){
   const el=document.getElementById('recent-list');
@@ -1004,7 +1039,7 @@ function renderHist(){
   });
   el.innerHTML=Object.values(groups).map(g=>`
     <div class="hist-section">
-      <div class="hist-date-label">${g.label}</div>
+      <div class="hist-date-label">${g.label}<span class="hist-day-total">${fmt(g.items.reduce((a,r)=>a+myAmt(r),0))}</span></div>
       <div class="hist-group">
         ${g.items.map(r=>recHtml(r,true)).join('')}
       </div>
@@ -1110,7 +1145,7 @@ function renderChart(){
   document.getElementById('cat-bars').innerHTML=cats.map((c,i)=>`
     <div class="cat-bar-row">
       <div class="cat-bar-top">
-        <div class="cat-bar-name">${CI[c]||'📦'} ${c}</div>
+        <div class="cat-bar-name">${catIcon(c)} ${c}</div>
         <div><span class="cat-bar-amt">${fmt(cm2[c])}</span> <span class="cat-bar-pct">${total?Math.round(cm2[c]/total*100):0}%</span></div>
       </div>
       <div class="cat-bar-track"><div class="cat-bar-fill" style="width:${total?cm2[c]/total*100:0}%;background:${cols[i]};"></div></div>
@@ -1179,7 +1214,7 @@ window.showDay=function(d){
     const total=items.reduce((s,r)=>s+myAmt(r),0);
     document.getElementById('day-modal-list').innerHTML=
       `<div class="detail-total">${fmt(total)}</div>`+
-      items.map(r=>`<div class="detail-item"><div class="detail-ico">${CI[r.cat]||'📦'}</div><div class="detail-body"><div class="detail-cat">${r.cat}</div>${r.note?`<div class="detail-note">${r.note}</div>`:''}</div><div class="detail-amt">${fmt(r.amount)}</div></div>`).join('');
+      items.map(r=>`<div class="detail-item"><div class="detail-ico">${catIcon(r.cat)}</div><div class="detail-body"><div class="detail-cat">${r.cat}</div>${r.note?`<div class="detail-note">${r.note}</div>`:''}</div><div class="detail-amt">${fmt(r.amount)}</div></div>`).join('');
   }
   document.getElementById('day-modal-bg').classList.add('on');
 };
@@ -1191,18 +1226,50 @@ window.showCardDetail=function(card){
     const total=items.reduce((s,r)=>s+myAmt(r),0);
     document.getElementById('card-detail-list').innerHTML=
       `<div class="detail-total">${fmt(total)}</div>`+
-      items.map(r=>{const d=new Date(r.createdAt);return `<div class="detail-item" onclick="document.getElementById('card-detail-bg').classList.remove('on');setTimeout(()=>window.editR('${r.id}'),100);" style="cursor:pointer;"><div class="detail-ico">${CI[r.cat]||'📦'}</div><div class="detail-body"><div class="detail-cat">${r.cat}</div><div class="detail-note">${(d.getMonth()+1)+'/'+d.getDate()}${r.note?' · '+r.note:''}</div></div><div style="text-align:right;"><div class="detail-amt">${fmt(r.amount)}</div><div style="font-size:10px;color:var(--t3);">タップで編集</div></div></div>`;}).join('');
+      items.map(r=>{const d=new Date(r.createdAt);return `<div class="detail-item" onclick="document.getElementById('card-detail-bg').classList.remove('on');setTimeout(()=>window.editR('${r.id}'),100);" style="cursor:pointer;"><div class="detail-ico">${catIcon(r.cat)}</div><div class="detail-body"><div class="detail-cat">${r.cat}</div><div class="detail-note">${(d.getMonth()+1)+'/'+d.getDate()}${r.note?' · '+r.note:''}</div></div><div style="text-align:right;"><div class="detail-amt">${fmt(r.amount)}</div><div style="font-size:10px;color:var(--t3);">タップで編集</div></div></div>`;}).join('');
   }
   document.getElementById('card-detail-bg').classList.add('on');
 };
 
 // CRUD
-window.delR=async function(id,skipConfirm){
-  const r=records.find(x=>x.id===id);
-  if(!skipConfirm&&!confirm(r?`${r.cat} ${fmt(r.amount)}${r.note?'('+r.note+')':''} を消す?`:'この支出を消す?'))return false;
-  try{await deleteDoc(doc(db,'users',uid,'records',id));toast('削除しました');return true;}
-  catch(e){console.error(e);toast('削除失敗: '+(e.code||e.message||e));return false;}
+// 消す → 下に「元に戻す」を数秒出す(確認ダイアログなし)
+let snackTimer=null,snackUndo=null;
+function snack(msg,undo){
+  const el=document.getElementById('snack');document.getElementById('snack-msg').textContent=msg;snackUndo=undo;
+  el.classList.add('on');clearTimeout(snackTimer);snackTimer=setTimeout(()=>{el.classList.remove('on');snackUndo=null;},5000);
+}
+document.getElementById('snack-undo').addEventListener('click',async()=>{
+  const f=snackUndo;snackUndo=null;document.getElementById('snack').classList.remove('on');
+  if(f){try{await f();toast('元に戻したで');}catch(e){toast('戻せへんかった');}}
+});
+window.delR=async function(id){
+  const r=records.find(x=>x.id===id)||histRecs.find(x=>x.id===id);
+  try{
+    await deleteDoc(doc(db,'users',uid,'records',id));
+    if(r){const {id:_,...data}=r;snack(`${r.cat} ${fmt(r.amount)} を消した`,()=>setDoc(doc(db,'users',uid,'records',id),data));}
+    else toast('削除しました');
+    return true;
+  }catch(e){console.error(e);toast('削除失敗: '+(e.code||e.message||e));return false;}
 };
+// 左にスワイプで消す
+(function(){
+  let el=null,x0=0,y0=0,dx=0,mode='';
+  document.addEventListener('touchstart',e=>{
+    const r=e.target.closest('.rec-wrap .rec');if(!r||e.target.closest('.rec-del'))return;
+    el=r;x0=e.touches[0].clientX;y0=e.touches[0].clientY;dx=0;mode='';el.style.transition='none';
+  },{passive:true});
+  document.addEventListener('touchmove',e=>{
+    if(!el)return;const x=e.touches[0].clientX-x0,y=e.touches[0].clientY-y0;
+    if(!mode){if(Math.abs(x)<8&&Math.abs(y)<8)return;mode=Math.abs(x)>Math.abs(y)?'h':'v';}
+    if(mode!=='h')return;dx=Math.min(0,x);el.style.transform=`translateX(${dx}px)`;
+  },{passive:true});
+  document.addEventListener('touchend',()=>{
+    if(!el)return;const r=el;el=null;r.style.transition='transform .2s';
+    if(mode==='h'&&dx<-90){r.style.transform='translateX(-100%)';const id=r.dataset.rid;setTimeout(()=>window.delR(id),180);}
+    else r.style.transform='';
+    if(mode==='h'){const block=ev=>{ev.stopPropagation();ev.preventDefault();};r.addEventListener('click',block,{capture:true,once:true});setTimeout(()=>r.removeEventListener('click',block,{capture:true}),300);}
+  });
+})();
 window.editR=function(id){
   const r=records.find(x=>x.id===id);if(!r)return;editingId=id;
   fillSel('modal-cat',settings.expCats.includes(r.cat)?settings.expCats:[...settings.expCats,r.cat]);
@@ -1223,7 +1290,8 @@ window.editR=function(id){
 };
 document.getElementById('modal-del').addEventListener('click',async()=>{
   if(!editingId)return;
-  if(await window.delR(editingId)){document.getElementById('edit-modal').classList.remove('on');editingId=null;}
+  const id=editingId;document.getElementById('edit-modal').classList.remove('on');editingId=null;
+  await window.delR(id);
 });
 ['modal-close','modal-cancel'].forEach(id=>document.getElementById(id).addEventListener('click',()=>document.getElementById('edit-modal').classList.remove('on')));
 document.getElementById('edit-modal').addEventListener('click',e=>{if(e.target===document.getElementById('edit-modal'))document.getElementById('edit-modal').classList.remove('on');});
@@ -1301,7 +1369,8 @@ function renderHesoBanner(){
   if(!hs.length&&!ss.length)return;
   const sum=hs.reduce((a,[,p])=>a+Number(p.heso),0)+ss.reduce((a,x)=>a+Number(x.f.amount),0);
   const names=[...hs.map(([k])=>'へそくり'+Number(k.split('-')[1])+'月分'),...ss.map(x=>x.f.name)];
-  document.getElementById('heso-title').textContent=`${fmt(sum)} まだ送ってない！(${names.join('・')})`;
+  document.getElementById('heso-title').textContent=`${fmt(sum)} まだ送ってない！`;
+  document.getElementById('heso-sub').textContent=`${names.join('・')} ・ 送ったらタップ`;
 }
 document.getElementById('heso-banner').addEventListener('click',async()=>{
   const hs=hesoPending(),ss=sendPending();if(!hs.length&&!ss.length)return;
@@ -1343,7 +1412,7 @@ function renderKkBanner(){
   const el=document.getElementById('kk-banner');if(!el)return;
   const sum=kkList.reduce((a,r)=>a+kkAmt(r),0);
   el.classList.toggle('on',kkList.length>0);
-  document.getElementById('kk-title').textContent=`家計からもらう分 ${fmt(sum)}(${kkList.length}件)`;
+  document.getElementById('kk-title').textContent=`家計から ${fmt(sum)}`;
 }
 function renderKkList(){
   const box=document.getElementById('kk-list');
@@ -1351,7 +1420,7 @@ function renderKkList(){
   document.getElementById('kk-all').disabled=!kkList.length;
   if(!kkList.length){box.innerHTML='<div class="empty">ぜんぶもらったで 👍</div>';return;}
   box.innerHTML=kkList.map(r=>{const d=new Date(r.createdAt);const part=kkAmt(r)<Number(r.amount);
-    return `<div class="kk-item"><div class="ix-body"><div class="ix-shop">${CI[r.cat]||'📦'} ${esc(r.note||r.shop||r.cat)}</div><div class="ix-meta">${d.getFullYear()!==new Date().getFullYear()?d.getFullYear()+'/':''}${d.getMonth()+1}/${d.getDate()} ・ ${esc(r.card||'')}${part?` ・ 支払 ${fmt(r.amount)} のうち`:''}</div></div><div class="kk-amt">${fmt(kkAmt(r))}</div><button class="kk-ok" data-kkok="${esc(r.id)}">もらった</button></div>`;}).join('');
+    return `<div class="kk-item"><div class="ix-body"><div class="ix-shop">${catIcon(r.cat)} ${esc(r.note||r.shop||r.cat)}</div><div class="ix-meta">${d.getFullYear()!==new Date().getFullYear()?d.getFullYear()+'/':''}${d.getMonth()+1}/${d.getDate()} ・ ${esc(r.card||'')}${part?` ・ 支払 ${fmt(r.amount)} のうち`:''}</div></div><div class="kk-amt">${fmt(kkAmt(r))}</div><button class="kk-ok" data-kkok="${esc(r.id)}">もらった</button></div>`;}).join('');
 }
 async function kkMarkPaid(ids){
   const t=Date.now();let n=0;
@@ -1377,6 +1446,36 @@ document.getElementById('kk-copy').addEventListener('click',async()=>{
   const lines=kkList.map(r=>{const d=new Date(r.createdAt);return `${d.getMonth()+1}/${d.getDate()} ${r.note||r.shop||r.cat} ${fmt(kkAmt(r))}`;});
   const txt=`家計からもらう分\n${lines.join('\n')}\n合計 ${fmt(kkList.reduce((a,r)=>a+kkAmt(r),0))}`;
   try{await navigator.clipboard.writeText(txt);toast('コピーしたで 📋');}catch(e){prompt('コピーしてな',txt);}
+});
+
+// いつもの:よく入れる「メモ+カテゴリ+カード」(2回以上)を並べる。金額がいつも同じなら金額も
+function usualList(){
+  const m={},seen=new Set();
+  [...records,...histRecs].forEach(r=>{
+    if(seen.has(r.id)||r.isFixed||r.source==='csv')return;seen.add(r.id);
+    const note=String(r.note||'').trim();if(!note||note.startsWith('Amazon:')||!r.cat||r.cat===UNCAT)return;
+    const k=note+'|'+r.cat+'|'+(r.card||'');
+    const o=m[k]||(m[k]={note,cat:r.cat,card:r.card||'',n:0,t:0,amts:{}});
+    o.n++;o.t=Math.max(o.t,r.createdAt||0);o.amts[r.amount]=(o.amts[r.amount]||0)+1;
+  });
+  return Object.values(m).filter(o=>o.n>=2&&settings.expCats.includes(o.cat)).sort((a,b)=>b.n-a.n||b.t-a.t).slice(0,10).map(o=>{
+    const [a,c]=Object.entries(o.amts).sort((x,y)=>y[1]-x[1])[0];
+    return {...o,amount:c>=2&&c/o.n>=0.6?Number(a):0};
+  });
+}
+let usualCache=[];
+function renderUsual(){
+  usualCache=usualList();
+  document.getElementById('usual-sec').style.display=usualCache.length?'':'none';
+  document.getElementById('usual-row').innerHTML=usualCache.map((u,i)=>`<button class="usual" data-u="${i}" type="button"><b>${catIcon(u.cat)} ${esc(u.note)}</b><span>${u.amount?fmt(u.amount)+' ・ ':''}${esc(u.card)}</span></button>`).join('');
+}
+document.getElementById('usual-row').addEventListener('click',e=>{
+  const b=e.target.closest('[data-u]');if(!b)return;const u=usualCache[+b.dataset.u];if(!u)return;
+  const cs=document.getElementById('exp-cat');cs.value=u.cat;cs.dataset.touched='1';renderPicker('exp-cat','exp-cat-chips','cat');
+  if(u.card&&settings.cards.includes(u.card)){document.getElementById('exp-card').value=u.card;renderPicker('exp-card','exp-card-pills','card');}
+  document.getElementById('exp-note').value=u.note;document.getElementById('memo-hint').innerHTML='';
+  if(u.amount){setAmt(u.amount);toast('セットしたで。金額OKなら追加押してな');}
+  else{toast('セットしたで。金額入れてな');amtEl.focus();}
 });
 
 // 支出追加
@@ -1558,7 +1657,7 @@ function catOptions(sel){const cats=settings.expCats.includes(UNCAT)?settings.ex
 function renderInbox(){
   const n=inbox.length;
   document.getElementById('inbox-banner').classList.toggle('on',n>0);
-  document.getElementById('ib-title').textContent=`取込待ちが ${n}件 あるで`;
+  document.getElementById('ib-title').textContent=`取込 ${n}件`;
   renderUncatBanner();
   const list=document.getElementById('inbox-list');if(!list)return;
   if(!n){list.innerHTML='<div class="empty">取込待ちはないで 👍</div>';document.getElementById('inbox-all').style.display='none';return;}
@@ -1594,7 +1693,7 @@ function renderUncatBanner(){
   const el=document.getElementById('uncat-banner');if(!el)return;
   const n=records.filter(r=>r.cat===UNCAT).length;
   el.classList.toggle('on',n>0);
-  document.getElementById('uc-title').textContent=`未分類が ${n}件 あるで`;
+  document.getElementById('uc-title').textContent=`未分類 ${n}件`;
 }
 function renderUncatList(){
   const items=records.filter(r=>r.cat===UNCAT);
@@ -1956,6 +2055,7 @@ document.querySelectorAll('.ni').forEach(n=>{
     if(curTab==='hist')renderHist();
     if(curTab==='cal')renderCalendar();
     if(curTab==='set')renderSettingsPage();
+    if(curTab==='input')renderUsual();
   });
 });
 

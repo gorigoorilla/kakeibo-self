@@ -301,6 +301,8 @@ button,input,select{font-family:inherit;}
 .modal-btn{height:52px;border-radius:16px;border:none;font-size:14px;font-weight:700;cursor:pointer;}
 .modal-btn.cancel{background:transparent;color:var(--t2);border:1px solid var(--bd2);}
 .modal-btn.save{background:var(--acc);color:var(--acc-ink);}
+.modal-del{display:block;width:100%;margin-top:12px;height:46px;border-radius:16px;border:1px solid var(--red);background:transparent;color:var(--red);font-size:14px;font-weight:700;cursor:pointer;}
+.modal-del:active{background:rgba(255,107,129,.12);}
 
 /* Card / day detail */
 .detail-total{text-align:center;padding:4px 0 14px;font-family:var(--num);font-size:22px;font-weight:700;color:var(--t1);letter-spacing:-.5px;}
@@ -541,6 +543,7 @@ button,input,select{font-family:inherit;}
     <div class="modal-row"><div class="modal-label">日付</div><input class="modal-input" type="date" id="modal-date"></div>
     <div class="modal-row"><div class="modal-label">メモ</div><input class="modal-input" id="modal-note" placeholder="メモ（任意）"></div>
     <div class="modal-btns"><button class="modal-btn cancel" id="modal-cancel">キャンセル</button><button class="modal-btn save" id="modal-save">保存</button></div>
+    <button class="modal-del" id="modal-del">🗑 この支出を消す</button>
   </div>
 </div>
 
@@ -1089,7 +1092,12 @@ window.showCardDetail=function(card){
 };
 
 // CRUD
-window.delR=async function(id){try{await deleteDoc(doc(db,'users',uid,'records',id));toast('削除しました');}catch(e){toast('削除失敗');}};
+window.delR=async function(id,skipConfirm){
+  const r=records.find(x=>x.id===id);
+  if(!skipConfirm&&!confirm(r?`${r.cat} ${fmt(r.amount)}${r.note?'('+r.note+')':''} を消す?`:'この支出を消す?'))return false;
+  try{await deleteDoc(doc(db,'users',uid,'records',id));toast('削除しました');return true;}
+  catch(e){console.error(e);toast('削除失敗: '+(e.code||e.message||e));return false;}
+};
 window.editR=function(id){
   const r=records.find(x=>x.id===id);if(!r)return;editingId=id;
   fillSel('modal-cat',settings.expCats.includes(r.cat)?settings.expCats:[...settings.expCats,r.cat]);
@@ -1104,6 +1112,10 @@ window.editR=function(id){
   document.getElementById('modal-date').value=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
   document.getElementById('edit-modal').classList.add('on');
 };
+document.getElementById('modal-del').addEventListener('click',async()=>{
+  if(!editingId)return;
+  if(await window.delR(editingId)){document.getElementById('edit-modal').classList.remove('on');editingId=null;}
+});
 ['modal-close','modal-cancel'].forEach(id=>document.getElementById(id).addEventListener('click',()=>document.getElementById('edit-modal').classList.remove('on')));
 document.getElementById('edit-modal').addEventListener('click',e=>{if(e.target===document.getElementById('edit-modal'))document.getElementById('edit-modal').classList.remove('on');});
 document.getElementById('modal-save').addEventListener('click',async()=>{

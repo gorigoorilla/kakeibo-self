@@ -301,6 +301,23 @@ button,input,select{font-family:inherit;}
 .modal-btn{height:52px;border-radius:16px;border:none;font-size:14px;font-weight:700;cursor:pointer;}
 .modal-btn.cancel{background:transparent;color:var(--t2);border:1px solid var(--bd2);}
 .modal-btn.save{background:var(--acc);color:var(--acc-ink);}
+.kk-badge{display:inline-flex;align-items:center;gap:3px;font-size:10px;font-weight:700;padding:2px 7px;border-radius:99px;margin-top:4px;background:rgba(255,200,87,.14);color:#ffc857;border:1px solid rgba(255,200,87,.35);}
+.kk-badge.paid{background:var(--sur3);color:var(--t3);border-color:var(--bd);}
+.rec-amt-sub{font-family:var(--num);font-size:10px;color:var(--t3);text-align:right;margin-top:2px;}
+.kk-seg{display:flex;gap:8px;}
+.kk-seg .pill{flex:1;justify-content:center;}
+.kk-part{margin-top:8px;display:none;}
+.kk-part.on{display:block;}
+.kk-paid-row{margin-top:8px;display:none;}
+.kk-paid-row.on{display:flex;}
+.inbox-banner.kk{background:linear-gradient(135deg,rgba(255,200,87,.14),rgba(255,200,87,.04));border-color:rgba(255,200,87,.35);}
+.inbox-banner.kk .ib-ico{background:rgba(255,200,87,.18);}
+.kk-item{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--bd);}
+.kk-item .ix-body{flex:1;min-width:0;}
+.kk-amt{font-family:var(--num);font-weight:700;font-size:14px;color:var(--t1);white-space:nowrap;}
+.kk-ok{height:34px;padding:0 12px;border-radius:10px;border:1px solid var(--acc);background:transparent;color:var(--acc);font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;}
+.kk-total{display:flex;justify-content:space-between;align-items:baseline;padding:4px 0 12px;border-bottom:1px solid var(--bd2);}
+.kk-total b{font-family:var(--num);font-size:22px;color:#ffc857;}
 .modal-del{display:block;width:100%;margin-top:12px;height:46px;border-radius:16px;border:1px solid var(--red);background:transparent;color:var(--red);font-size:14px;font-weight:700;cursor:pointer;}
 .modal-del:active{background:rgba(255,107,129,.12);}
 
@@ -363,6 +380,11 @@ button,input,select{font-family:inherit;}
         <div class="ib-body"><div class="ib-title" id="uc-title"></div><div class="ib-sub">タップしてカテゴリを付ける</div></div>
         <div class="ib-arrow">›</div>
       </div>
+      <div class="inbox-banner kk" id="kk-banner">
+        <div class="ib-ico">🏠</div>
+        <div class="ib-body"><div class="ib-title" id="kk-title"></div><div class="ib-sub">家計からまだもらってない分・タップで確認</div></div>
+        <div class="ib-arrow">›</div>
+      </div>
       <!-- カード別 -->
       <div class="cards-grid" id="cards-grid"></div>
       <!-- 最近の記録 -->
@@ -409,6 +431,10 @@ button,input,select{font-family:inherit;}
           <div class="fl">メモ<span style="font-weight:500;">任意</span></div>
           <input class="memo" type="text" id="exp-note" placeholder="例:ランチ代">
           <div class="hist-hint" id="memo-hint"></div>
+        </div>
+        <div class="fsec">
+          <button class="pill" id="exp-kk" type="button">🏠 家計からもらう(全額)</button>
+          <div class="set-note" style="margin-top:6px;">一部だけのときは、追加したあと支出をタップして金額を入れてな</div>
         </div>
         <button class="inp-btn" id="btn-exp">✓ 支出を追加</button>
       </div>
@@ -542,6 +568,11 @@ button,input,select{font-family:inherit;}
     <div class="modal-row"><div class="modal-label">支払方法</div><select class="pick-src" id="modal-card"></select><div class="pill-row" id="modal-card-pills"></div></div>
     <div class="modal-row"><div class="modal-label">日付</div><input class="modal-input" type="date" id="modal-date"></div>
     <div class="modal-row"><div class="modal-label">メモ</div><input class="modal-input" id="modal-note" placeholder="メモ（任意）"></div>
+    <div class="modal-row"><div class="modal-label">🏠 家計からもらう</div>
+      <div class="kk-seg" id="kk-seg"><button class="pill" data-kk="none" type="button">なし</button><button class="pill" data-kk="all" type="button">全額</button><button class="pill" data-kk="part" type="button">一部</button></div>
+      <div class="kk-part" id="kk-part"><input class="modal-input" type="number" id="modal-kk-amt" inputmode="numeric" placeholder="家計の分の金額"></div>
+      <div class="kk-paid-row" id="kk-paid-row"><button class="pill" id="modal-kk-paid" type="button" style="flex:1;justify-content:center;">まだもらってない</button></div>
+    </div>
     <div class="modal-btns"><button class="modal-btn cancel" id="modal-cancel">キャンセル</button><button class="modal-btn save" id="modal-save">保存</button></div>
     <button class="modal-del" id="modal-del">🗑 この支出を消す</button>
   </div>
@@ -605,6 +636,18 @@ button,input,select{font-family:inherit;}
   </div>
 </div>
 
+<!-- 家計からもらう分モーダル -->
+<div class="modal-bg" id="kk-modal-bg">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <button class="modal-close" id="kk-modal-close">×</button>
+    <div class="modal-title">🏠 家計からもらう分</div>
+    <div class="kk-total"><span style="font-size:13px;color:var(--t2);">まだもらってない</span><b id="kk-sum">¥0</b></div>
+    <div id="kk-list" style="max-height:48vh;overflow-y:auto;"></div>
+    <div class="modal-btns"><button class="modal-btn cancel" id="kk-copy">📋 一覧をコピー</button><button class="modal-btn save" id="kk-all">✓ 全部もらった</button></div>
+  </div>
+</div>
+
 <!-- 日付詳細モーダル -->
 <div class="modal-bg" id="day-modal-bg">
   <div class="modal">
@@ -644,6 +687,9 @@ const UNCAT='未分類';
 const COLORS=['#c8f560','#7dd3fc','#f9a8d4','#fcd34d','#a78bfa','#5eead4','#fb923c','#93c5fd','#fda4af','#86efac'];
 
 function fmt(n){return'¥'+Math.round(n).toLocaleString();}
+// 家計からもらう分(kakei)は自分の予算から外す
+function kkAmt(r){return Math.max(0,Math.min(Number(r.kakei)||0,Number(r.amount)||0));}
+function myAmt(r){return (Number(r.amount)||0)-kkAmt(r);}
 function todayStr(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),2000);}
 function recCol(){return collection(db,'users',uid,'records');}
@@ -687,7 +733,7 @@ onAuthStateChanged(auth,async user=>{
     loginDone=true;uid=user.uid;
     document.getElementById('login-screen').style.display='none';
     document.getElementById('user-btn').textContent=user.displayName?.split(' ')[0]||'ログアウト';
-    await loadSettings();applySettings();subscribe();subscribeInbox();
+    await loadSettings();applySettings();subscribe();subscribeInbox();subscribeKk();
     loadHistory().then(()=>renderInbox()).catch(()=>{});
     setExpDate(todayStr());
     document.getElementById('loading').style.display='none';
@@ -809,7 +855,7 @@ function setLabels(){
   ['ml2','ml3'].forEach(id=>{const e=document.getElementById(id);if(e)e.textContent=t;});
 }
 function renderHome(){
-  const total=records.reduce((s,r)=>s+r.amount,0);
+  const total=records.reduce((s,r)=>s+myAmt(r),0);
   const budget=settings.totalBudget||0;
   if(budget>0){
     const remain=budget-total;
@@ -843,7 +889,7 @@ function renderCardsGrid(){
   const grid=document.getElementById('cards-grid');
   const budgets=settings.cardBudgets||{};
   const spent={};
-  records.forEach(r=>{if(r.card)spent[r.card]=(spent[r.card]||0)+r.amount;});
+  records.forEach(r=>{if(r.card)spent[r.card]=(spent[r.card]||0)+myAmt(r);});
   const cards=settings.cards.filter(c=>budgets[c]>0);
   if(!cards.length){grid.innerHTML='';return;}
   const cardColors=COLORS;
@@ -874,9 +920,10 @@ function recHtml(r,withDel){
     <div class="rec-body">
       <div class="rec-cat">${r.cat}</div>
       <div class="rec-meta">${metas.join('<span class="rec-meta-dot"></span>')}</div>
+      ${kkAmt(r)>0?`<span class="kk-badge${r.kakeiPaid?' paid':''}">🏠 家計 ${fmt(kkAmt(r))} ${r.kakeiPaid?'もらった':'まだ'}</span>`:''}
     </div>
     <div style="display:flex;align-items:center;gap:8px;">
-      <div class="rec-amt">-${fmt(r.amount)}</div>${del}
+      <div><div class="rec-amt">-${fmt(r.amount)}</div>${kkAmt(r)>0&&myAmt(r)>0?`<div class="rec-amt-sub">自分 ${fmt(myAmt(r))}</div>`:''}</div>${del}
     </div>
   </div>`;
 }
@@ -951,7 +998,7 @@ function renderTrend(){
   const months=[];
   for(let i=11;i>=0;i--){let y=cy,m=cm-i;while(m<0){m+=12;y--;}months.push([y,m]);}
   const sum={};
-  const add=r=>{if(cat&&r.cat!==cat)return;const k=r.year+'-'+r.month;sum[k]=(sum[k]||0)+(Number(r.amount)||0);};
+  const add=r=>{if(cat&&r.cat!==cat)return;const k=r.year+'-'+r.month;sum[k]=(sum[k]||0)+myAmt(r);};
   histRecs.forEach(r=>{if(!(r.year===cy&&r.month===cm))add(r);});
   records.forEach(add); // 表示中の月は最新のを使う
   const vals=months.map(([y,m])=>sum[y+'-'+m]||0);
@@ -983,7 +1030,7 @@ function renderTrend(){
   let prevV=vals[10];const cur=vals[11];
   if(isNow){
     const [py,pm]=months[10];
-    prevV=histRecs.filter(r=>r.year===py&&r.month===pm&&(!cat||r.cat===cat)&&new Date(r.createdAt).getDate()<=now.getDate()).reduce((a,r)=>a+(Number(r.amount)||0),0);
+    prevV=histRecs.filter(r=>r.year===py&&r.month===pm&&(!cat||r.cat===cat)&&new Date(r.createdAt).getDate()<=now.getDate()).reduce((a,r)=>a+myAmt(r),0);
   }
   const diff=prevV?Math.round((cur-prevV)/prevV*100):null;
   document.getElementById('trend-sum').innerHTML=`<span>平均 <b>${fmt(avg)}</b></span><span>最高 <b>${fmt(mx)}</b>${mx?`(${labels[mi]})`:''}</span><span>${isNow?'先月同日比':'先月比'} <b style="color:${diff==null?'var(--t1)':diff>0?'var(--red)':'var(--green)'}">${diff==null?'—':(diff>0?'+':'')+diff+'%'}</b></span>`;
@@ -994,7 +1041,7 @@ function renderChart(){
   renderTrend();
   loadHistory().then(()=>{if(curTab==='chart')renderTrend();}).catch(()=>{});
   if(pieInst){pieInst.destroy();pieInst=null;}
-  const cm2={};records.forEach(r=>{cm2[r.cat]=(cm2[r.cat]||0)+r.amount;});
+  const cm2={};records.forEach(r=>{const v=myAmt(r);if(v>0)cm2[r.cat]=(cm2[r.cat]||0)+v;});
   const cats=Object.keys(cm2).sort((a,b)=>cm2[b]-cm2[a]);
   const vals=cats.map(c=>cm2[c]);
   const cols=cats.map((_,i)=>COLORS[i%COLORS.length]);
@@ -1011,7 +1058,7 @@ function renderChart(){
       <div class="cat-bar-track"><div class="cat-bar-fill" style="width:${total?cm2[c]/total*100:0}%;background:${cols[i]};"></div></div>
     </div>`).join('');
   // Card chart
-  const spent={};records.forEach(r=>{if(r.card)spent[r.card]=(spent[r.card]||0)+r.amount;});
+  const spent={};records.forEach(r=>{if(r.card)spent[r.card]=(spent[r.card]||0)+myAmt(r);});
   const cardTotal=Object.values(spent).reduce((s,v)=>s+v,0);
   document.getElementById('card-chart-bars').innerHTML=Object.entries(spent).sort((a,b)=>b[1]-a[1]).map(([c,v],i)=>`
     <div class="cat-bar-row">
@@ -1036,7 +1083,7 @@ function renderCalendar(){
     if(d.getFullYear()===cy&&d.getMonth()===cm){
       const k=d.getDate();
       if(!dayMap[k])dayMap[k]={total:0,items:[]};
-      dayMap[k].total+=r.amount;dayMap[k].items.push(r);
+      dayMap[k].total+=myAmt(r);dayMap[k].items.push(r);
     }
   });
   const DOW=['日','月','火','水','木','金','土'];
@@ -1057,7 +1104,7 @@ function renderCalendar(){
     </div>`;
   }
   grid.innerHTML=html;
-  const total=records.reduce((s,r)=>s+r.amount,0);
+  const total=records.reduce((s,r)=>s+myAmt(r),0);
   const daysWithExp=Object.keys(dayMap).length;
   const avg=daysWithExp>0?Math.round(total/daysWithExp):0;
   document.getElementById('cal-summary').innerHTML=`
@@ -1071,7 +1118,7 @@ window.showDay=function(d){
   document.getElementById('day-modal-title').textContent=cy+'年'+(cm+1)+'月'+d+'日';
   if(!items.length){document.getElementById('day-modal-list').innerHTML='<div class="empty">記録なし</div>';}
   else{
-    const total=items.reduce((s,r)=>s+r.amount,0);
+    const total=items.reduce((s,r)=>s+myAmt(r),0);
     document.getElementById('day-modal-list').innerHTML=
       `<div class="detail-total">${fmt(total)}</div>`+
       items.map(r=>`<div class="detail-item"><div class="detail-ico">${CI[r.cat]||'📦'}</div><div class="detail-body"><div class="detail-cat">${r.cat}</div>${r.note?`<div class="detail-note">${r.note}</div>`:''}</div><div class="detail-amt">${fmt(r.amount)}</div></div>`).join('');
@@ -1083,7 +1130,7 @@ window.showCardDetail=function(card){
   document.getElementById('card-detail-title').textContent='💳 '+card;
   if(!items.length){document.getElementById('card-detail-list').innerHTML='<div class="empty">記録なし</div>';}
   else{
-    const total=items.reduce((s,r)=>s+r.amount,0);
+    const total=items.reduce((s,r)=>s+myAmt(r),0);
     document.getElementById('card-detail-list').innerHTML=
       `<div class="detail-total">${fmt(total)}</div>`+
       items.map(r=>{const d=new Date(r.createdAt);return `<div class="detail-item" onclick="document.getElementById('card-detail-bg').classList.remove('on');setTimeout(()=>window.editR('${r.id}'),100);" style="cursor:pointer;"><div class="detail-ico">${CI[r.cat]||'📦'}</div><div class="detail-body"><div class="detail-cat">${r.cat}</div><div class="detail-note">${(d.getMonth()+1)+'/'+d.getDate()}${r.note?' · '+r.note:''}</div></div><div style="text-align:right;"><div class="detail-amt">${fmt(r.amount)}</div><div style="font-size:10px;color:var(--t3);">タップで編集</div></div></div>`;}).join('');
@@ -1108,6 +1155,10 @@ window.editR=function(id){
   renderPicker('modal-card','modal-card-pills','card');
   document.getElementById('modal-amt').value=r.amount;
   document.getElementById('modal-note').value=r.note||'';
+  const k=kkAmt(r);
+  kkEdit={mode:k<=0?'none':k>=r.amount?'all':'part',paid:!!r.kakeiPaid};
+  document.getElementById('modal-kk-amt').value=kkEdit.mode==='part'?k:'';
+  renderKkEdit();
   const d=new Date(r.createdAt);
   document.getElementById('modal-date').value=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
   document.getElementById('edit-modal').classList.add('on');
@@ -1125,12 +1176,78 @@ document.getElementById('modal-save').addEventListener('click',async()=>{
   const ds=document.getElementById('modal-date').value||todayStr();
   const nd=new Date(ds);
   try{
-    await updateDoc(doc(db,'users',uid,'records',editingId),{amount:a,cat:document.getElementById('modal-cat').value,card:document.getElementById('modal-card').value,note:document.getElementById('modal-note').value.trim(),year:nd.getFullYear(),month:nd.getMonth(),createdAt:nd.getTime()+43200000});
+    let kakei=0;
+    if(kkEdit.mode==='all')kakei=a;
+    else if(kkEdit.mode==='part'){kakei=parseFloat(document.getElementById('modal-kk-amt').value)||0;if(kakei<=0||kakei>a){toast('家計の分は 1〜'+fmt(a)+' で入れてな');return;}}
+    await updateDoc(doc(db,'users',uid,'records',editingId),{kakei,kakeiPaid:kakei>0?kkEdit.paid:null,kakeiPaidAt:kakei>0&&kkEdit.paid?(records.find(x=>x.id===editingId)?.kakeiPaidAt||Date.now()):null,amount:a,cat:document.getElementById('modal-cat').value,card:document.getElementById('modal-card').value,note:document.getElementById('modal-note').value.trim(),year:nd.getFullYear(),month:nd.getMonth(),createdAt:nd.getTime()+43200000});
     document.getElementById('edit-modal').classList.remove('on');toast('更新しました ✓');
   }catch(e){toast('更新失敗');}
 });
 
+// 家計からもらう:編集画面
+let kkEdit={mode:'none',paid:false};
+function renderKkEdit(){
+  document.querySelectorAll('#kk-seg [data-kk]').forEach(b=>b.classList.toggle('on',b.dataset.kk===kkEdit.mode));
+  document.getElementById('kk-part').classList.toggle('on',kkEdit.mode==='part');
+  document.getElementById('kk-paid-row').classList.toggle('on',kkEdit.mode!=='none');
+  const pb=document.getElementById('modal-kk-paid');
+  pb.classList.toggle('on',kkEdit.paid);pb.textContent=kkEdit.paid?'✓ もらった':'まだもらってない(タップでもらった)';
+}
+document.getElementById('kk-seg').addEventListener('click',e=>{const b=e.target.closest('[data-kk]');if(!b)return;kkEdit.mode=b.dataset.kk;if(kkEdit.mode==='part')setTimeout(()=>document.getElementById('modal-kk-amt').focus(),50);renderKkEdit();});
+document.getElementById('modal-kk-paid').addEventListener('click',()=>{kkEdit.paid=!kkEdit.paid;renderKkEdit();});
+
+// 家計からもらう:まだの一覧(月をまたいで全部)
+let kkList=[],unsubKk=null;
+function subscribeKk(){
+  if(!uid)return;if(unsubKk)unsubKk();
+  unsubKk=onSnapshot(query(recCol(),where('kakeiPaid','==',false)),snap=>{
+    kkList=snap.docs.map(d=>({id:d.id,...d.data()})).filter(r=>kkAmt(r)>0).sort((a,b)=>(a.createdAt||0)-(b.createdAt||0));
+    renderKkBanner();if(document.getElementById('kk-modal-bg').classList.contains('on'))renderKkList();
+  },e=>console.error(e));
+}
+function renderKkBanner(){
+  const el=document.getElementById('kk-banner');if(!el)return;
+  const sum=kkList.reduce((a,r)=>a+kkAmt(r),0);
+  el.classList.toggle('on',kkList.length>0);
+  document.getElementById('kk-title').textContent=`家計からもらう分 ${fmt(sum)}(${kkList.length}件)`;
+}
+function renderKkList(){
+  const box=document.getElementById('kk-list');
+  document.getElementById('kk-sum').textContent=fmt(kkList.reduce((a,r)=>a+kkAmt(r),0));
+  document.getElementById('kk-all').disabled=!kkList.length;
+  if(!kkList.length){box.innerHTML='<div class="empty">ぜんぶもらったで 👍</div>';return;}
+  box.innerHTML=kkList.map(r=>{const d=new Date(r.createdAt);const part=kkAmt(r)<Number(r.amount);
+    return `<div class="kk-item"><div class="ix-body"><div class="ix-shop">${CI[r.cat]||'📦'} ${esc(r.note||r.shop||r.cat)}</div><div class="ix-meta">${d.getFullYear()!==new Date().getFullYear()?d.getFullYear()+'/':''}${d.getMonth()+1}/${d.getDate()} ・ ${esc(r.card||'')}${part?` ・ 支払 ${fmt(r.amount)} のうち`:''}</div></div><div class="kk-amt">${fmt(kkAmt(r))}</div><button class="kk-ok" data-kkok="${esc(r.id)}">もらった</button></div>`;}).join('');
+}
+async function kkMarkPaid(ids){
+  const t=Date.now();let n=0;
+  for(const id of ids){try{await updateDoc(doc(db,'users',uid,'records',id),{kakeiPaid:true,kakeiPaidAt:t});n++;}catch(e){console.error(e);}}
+  return n;
+}
+document.getElementById('kk-banner').addEventListener('click',()=>{renderKkList();document.getElementById('kk-modal-bg').classList.add('on');});
+document.getElementById('kk-modal-close').addEventListener('click',()=>document.getElementById('kk-modal-bg').classList.remove('on'));
+document.getElementById('kk-modal-bg').addEventListener('click',e=>{if(e.target.id==='kk-modal-bg')e.target.classList.remove('on');});
+document.getElementById('kk-list').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-kkok]');if(!b)return;b.disabled=true;
+  if(await kkMarkPaid([b.dataset.kkok]))toast('もらった ✓');else{b.disabled=false;toast('更新失敗');}
+});
+document.getElementById('kk-all').addEventListener('click',async()=>{
+  if(!kkList.length)return;
+  const sum=kkList.reduce((a,r)=>a+kkAmt(r),0);
+  if(!confirm(`${kkList.length}件 ${fmt(sum)} をぜんぶ「もらった」にする?`))return;
+  const n=await kkMarkPaid(kkList.map(r=>r.id));
+  toast(n===kkList.length?`${n}件 もらった ✓`:`${n}件だけ更新できた`);
+});
+document.getElementById('kk-copy').addEventListener('click',async()=>{
+  if(!kkList.length){toast('まだの分はないで');return;}
+  const lines=kkList.map(r=>{const d=new Date(r.createdAt);return `${d.getMonth()+1}/${d.getDate()} ${r.note||r.shop||r.cat} ${fmt(kkAmt(r))}`;});
+  const txt=`家計からもらう分\n${lines.join('\n')}\n合計 ${fmt(kkList.reduce((a,r)=>a+kkAmt(r),0))}`;
+  try{await navigator.clipboard.writeText(txt);toast('コピーしたで 📋');}catch(e){prompt('コピーしてな',txt);}
+});
+
 // 支出追加
+let expKk=false;
+document.getElementById('exp-kk').addEventListener('click',()=>{expKk=!expKk;document.getElementById('exp-kk').classList.toggle('on',expKk);});
 const amtEl=document.getElementById('exp-amt');
 function setAmt(n){amtEl.value=n>0?n.toLocaleString():'';}
 amtEl.addEventListener('input',()=>setAmt(parseAmt(amtEl.value)));
@@ -1158,7 +1275,8 @@ document.getElementById('btn-exp').addEventListener('click',async()=>{
   const d=new Date(ds);
   const btn=document.getElementById('btn-exp');btn.disabled=true;
   try{
-    await addDoc(recCol(),{amount:a,cat:document.getElementById('exp-cat').value,card:document.getElementById('exp-card').value,note:document.getElementById('exp-note').value.trim(),year:d.getFullYear(),month:d.getMonth(),createdAt:d.getTime()+43200000});
+    await addDoc(recCol(),{amount:a,cat:document.getElementById('exp-cat').value,card:document.getElementById('exp-card').value,note:document.getElementById('exp-note').value.trim(),year:d.getFullYear(),month:d.getMonth(),createdAt:d.getTime()+43200000,...(expKk?{kakei:a,kakeiPaid:false}:{})});
+    expKk=false;document.getElementById('exp-kk').classList.remove('on');
     learnRule(document.getElementById('exp-note').value,document.getElementById('exp-cat').value);
     setAmt(0);document.getElementById('exp-note').value='';document.getElementById('memo-hint').innerHTML='';delete document.getElementById('exp-cat').dataset.touched;
     setExpDate(todayStr());

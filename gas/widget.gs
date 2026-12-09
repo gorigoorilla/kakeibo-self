@@ -53,7 +53,8 @@ function widgetData() {
   const recs = fsQuery('records', [['year', y], ['month', m]]);
   let used = 0, uncat = 0;
   recs.forEach(function (r) {
-    used += num(r.amount);
+    // 家計からもらう分(kakei)は自分の予算から外す
+    used += num(r.amount) - Math.max(0, Math.min(num(r.kakei), num(r.amount)));
     if (r.cat === '未分類') uncat++;
   });
   const inbox = fsCount('inbox');

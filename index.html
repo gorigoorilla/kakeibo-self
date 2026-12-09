@@ -384,7 +384,7 @@ button,input,select{font-family:inherit;}
       </div>
       <div class="inbox-banner heso" id="heso-banner">
         <div class="ib-ico">🐷</div>
-        <div class="ib-body"><div class="ib-title" id="heso-title"></div><div class="ib-sub">へそくりに送ったらタップしてチェック</div></div>
+        <div class="ib-body"><div class="ib-title" id="heso-title"></div><div class="ib-sub">送ったらタップしてチェック</div></div>
         <div class="ib-arrow">›</div>
       </div>
       <!-- メール取込のお知らせ -->
@@ -627,6 +627,13 @@ button,input,select{font-family:inherit;}
         <option value="1">1月</option><option value="2">2月</option><option value="3">3月</option><option value="4">4月</option><option value="5">5月</option><option value="6">6月</option><option value="7">7月</option><option value="8">8月</option><option value="9">9月</option><option value="10">10月</option><option value="11">11月</option><option value="12">12月</option>
       </select>
     </div>
+    <div class="modal-row"><div class="modal-label">オプション</div>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <button class="pill" id="fixed-skip" type="button" style="justify-content:center;">📩 取込に来たら自動でスキップ</button>
+        <button class="pill" id="fixed-check" type="button" style="justify-content:center;">✅ 毎月「送った」をチェックする</button>
+      </div>
+      <div class="set-note" style="margin-top:6px;">スキップ:カード積立みたいに明細にも出てくるもの用。チェック:自分で振り込む貯金とか用(まだやったらホームに赤で出る)</div>
+    </div>
     <div class="modal-btns"><button class="modal-btn cancel" id="fixed-modal-cancel">キャンセル</button><button class="modal-btn save" id="fixed-modal-ok">登録</button></div>
   </div>
 </div>
@@ -844,7 +851,7 @@ function renderCatList(){
 function renderFixedList(){
   const el=document.getElementById('fixed-list');
   if(!settings.fixedExp||!settings.fixedExp.length){el.innerHTML='<div style="font-size:13px;color:var(--t3);padding:8px 0;">固定費なし</div>';return;}
-  el.innerHTML=settings.fixedExp.map((f,i)=>`<div class="fixed-item" data-fixed="${i}" style="cursor:pointer;"><div class="fixed-top"><div style="min-width:0;"><div class="fixed-name">${esc(f.name)} <span style="font-size:11px;color:var(--t3);font-weight:500;">✎ タップで編集</span></div><div class="fixed-sub">${fmt(f.amount)} / ${esc(f.card)} / ${esc(f.cat||'')} / ${f.freq==='monthly'?'毎月':'毎年'+f.month+'月'}</div></div><button class="cat-del" data-delfixed="${i}">×</button></div></div>`).join('');
+  el.innerHTML=settings.fixedExp.map((f,i)=>`<div class="fixed-item" data-fixed="${i}" style="cursor:pointer;"><div class="fixed-top"><div style="min-width:0;"><div class="fixed-name">${esc(f.name)} <span style="font-size:11px;color:var(--t3);font-weight:500;">✎ タップで編集</span></div><div class="fixed-sub">${fmt(f.amount)} / ${esc(f.card)} / ${esc(f.cat||'')} / ${f.freq==='monthly'?'毎月':'毎年'+f.month+'月'}${f.skipImport?' / 📩自動スキップ':''}${f.sendCheck?' / ✅送ったチェック':''}</div></div><button class="cat-del" data-delfixed="${i}">×</button></div></div>`).join('');
 }
 window.delCard=async function(i){settings.cards.splice(i,1);await setDoc(settingsDoc(),settings);renderCardList();applySettings();toast('削除しました');};
 window.delCat=async function(i){settings.expCats.splice(i,1);await setDoc(settingsDoc(),settings);renderCatList();applySettings();toast('削除しました');};
@@ -1282,23 +1289,33 @@ document.getElementById('pay-del').addEventListener('click',async()=>{
   await saveSettingsToDb();document.getElementById('pay-modal-bg').classList.remove('on');renderAll();
 });
 function hesoPending(){return Object.entries(settings.pay||{}).filter(([k,p])=>Number(p.heso)>0&&!p.hesoSent).sort(([a],[b])=>a.localeCompare(b));}
+// 固定費で「送ったチェック」をオンにしたもの:今月分(本日の月)でまだのもの
+function sendPending(){
+  const t=new Date(),y=t.getFullYear(),m=t.getMonth(),k=payKey(y,m),done=((settings.sent||{})[k])||{};
+  return (settings.fixedExp||[]).filter(f=>f.sendCheck&&(f.freq==='monthly'||(f.freq==='yearly'&&Number(f.month)===m+1))&&!done[f.name]).map(f=>({k,f}));
+}
 function renderHesoBanner(){
   const el=document.getElementById('heso-banner');if(!el)return;
-  const list=hesoPending();
-  el.classList.toggle('on',list.length>0);
-  if(!list.length)return;
-  const sum=list.reduce((a,[,p])=>a+Number(p.heso),0);
-  const ms=list.map(([k])=>Number(k.split('-')[1])+'月分').join('・');
-  document.getElementById('heso-title').textContent=`へそくり ${fmt(sum)} まだ送ってない！(${ms})`;
+  const hs=hesoPending(),ss=sendPending();
+  el.classList.toggle('on',hs.length+ss.length>0);
+  if(!hs.length&&!ss.length)return;
+  const sum=hs.reduce((a,[,p])=>a+Number(p.heso),0)+ss.reduce((a,x)=>a+Number(x.f.amount),0);
+  const names=[...hs.map(([k])=>'へそくり'+Number(k.split('-')[1])+'月分'),...ss.map(x=>x.f.name)];
+  document.getElementById('heso-title').textContent=`${fmt(sum)} まだ送ってない！(${names.join('・')})`;
 }
 document.getElementById('heso-banner').addEventListener('click',async()=>{
-  const list=hesoPending();if(!list.length)return;
-  for(const [k,p] of list){
+  const hs=hesoPending(),ss=sendPending();if(!hs.length&&!ss.length)return;
+  let changed=false;
+  for(const [k,p] of hs){
     const [y,m]=k.split('-');
     if(!confirm(`${y}年${Number(m)}月分のへそくり ${fmt(p.heso)}、送った?`))continue;
-    settings.pay[k]={...p,hesoSent:true,hesoSentAt:Date.now()};
+    settings.pay[k]={...p,hesoSent:true,hesoSentAt:Date.now()};changed=true;
   }
-  await saveSettingsToDb();renderAll();
+  for(const {k,f} of ss){
+    if(!confirm(`今月の「${f.name}」${fmt(f.amount)}、送った?`))continue;
+    settings.sent={...(settings.sent||{}),[k]:{...((settings.sent||{})[k]||{}),[f.name]:Date.now()}};changed=true;
+  }
+  if(changed){await saveSettingsToDb();renderAll();}
 });
 
 // 家計からもらう:編集画面
@@ -1465,6 +1482,27 @@ function looksFixed(shop,it){
     return sameAmt&&sameCard&&inMonth;
   });
 }
+// 固定費で「自動スキップ」のもの(SBI証券の積立は印なしでも)と同じ金額・カードの取込はスキップ
+const SBI_RE=/SBI\s*証券|ＳＢＩ\s*証券|SBIｼｮｳｹﾝ|ｴｽﾋﾞｰｱｲｼｮｳｹﾝ|SBI\s*SEC/i;
+function autoSkipFixed(it){
+  const m=it&&it.date?Number(String(it.date).split('-')[1]):0;
+  const sbi=SBI_RE.test(String(it.shop||''));
+  return (settings.fixedExp||[]).find(f=>{
+    if(!f.skipImport&&!sbi)return false;
+    if(Number(f.amount)!==Number(it.amount))return false;
+    if(f.card&&it.card&&guessCard(it.card)!==f.card)return false;
+    return f.freq!=='yearly'||!m||Number(f.month)===m;
+  });
+}
+const autoSkipping=new Set();
+async function runAutoSkip(){
+  const hits=inbox.filter(it=>!autoSkipping.has(it.id)&&autoSkipFixed(it));
+  if(!hits.length)return;
+  hits.forEach(it=>autoSkipping.add(it.id));
+  let n=0;
+  for(const it of hits){try{await deleteDoc(doc(db,'users',uid,'inbox',it.id));n++;}catch(e){console.error(e);autoSkipping.delete(it.id);}}
+  if(n)toast(`固定費(${[...new Set(hits.map(it=>autoSkipFixed(it)?.name).filter(Boolean))].join('・')})の取込を ${n}件 自動スキップしたで`);
+}
 function subscribeInbox(){
   if(!uid)return;if(unsubInbox)unsubInbox();
   if(unsubAmazon)unsubAmazon();
@@ -1473,6 +1511,8 @@ function subscribeInbox(){
   },()=>{});
   unsubInbox=onSnapshot(inboxCol(),snap=>{
     inbox=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+    runAutoSkip();
+    inbox=inbox.filter(it=>!autoSkipping.has(it.id));
     renderInbox();
   },()=>{});
 }
@@ -1840,6 +1880,7 @@ function openFixedModal(i){
   document.getElementById('fixed-freq').value=f?f.freq:'monthly';
   if(f&&f.freq==='yearly')document.getElementById('fixed-month').value=f.month;
   document.getElementById('fixed-month-row').style.display=f&&f.freq==='yearly'?'block':'none';
+  fixedOpt={skip:!!(f&&f.skipImport),check:!!(f&&f.sendCheck)};renderFixedOpt();
   document.getElementById('fixed-modal-bg').classList.add('on');
 }
 document.getElementById('fixed-list').addEventListener('click',async e=>{
@@ -1863,6 +1904,8 @@ document.getElementById('fixed-modal-ok').addEventListener('click',async()=>{
   const freq=document.getElementById('fixed-freq').value;
   const entry={name,amount:amt,cat:document.getElementById('fixed-cat').value,card:document.getElementById('fixed-card-sel').value,freq};
   if(freq==='yearly')entry.month=parseInt(document.getElementById('fixed-month').value);
+  if(fixedOpt.skip)entry.skipImport=true;
+  if(fixedOpt.check)entry.sendCheck=true;
   if(editingFixed>=0)settings.fixedExp[editingFixed]=entry;else settings.fixedExp.push(entry);
   await setDoc(settingsDoc(),settings);
   renderFixedList();
@@ -1870,6 +1913,15 @@ document.getElementById('fixed-modal-ok').addEventListener('click',async()=>{
   toast(editingFixed>=0?'固定費を更新しました ✓':'固定費を登録しました ✓');
   editingFixed=-1;
 });
+
+// 固定費のオプション
+let fixedOpt={skip:false,check:false};
+function renderFixedOpt(){
+  document.getElementById('fixed-skip').classList.toggle('on',fixedOpt.skip);
+  document.getElementById('fixed-check').classList.toggle('on',fixedOpt.check);
+}
+document.getElementById('fixed-skip').addEventListener('click',()=>{fixedOpt.skip=!fixedOpt.skip;renderFixedOpt();});
+document.getElementById('fixed-check').addEventListener('click',()=>{fixedOpt.check=!fixedOpt.check;renderFixedOpt();});
 
 // 固定費追加ボタン（手動）
 document.getElementById('fixed-btn').addEventListener('click',async()=>{

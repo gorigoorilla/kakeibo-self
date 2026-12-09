@@ -63,6 +63,12 @@ function widgetData() {
     const p = payMap[k];
     if (p && num(p.heso) > 0 && !p.hesoSent) hesoPending += num(p.heso);
   });
+  // 固定費で「送ったチェック」をオンにしたもの(今月分でまだのもの)
+  const sentNow = ((settings && settings.sent) || {})[y + '-' + ('0' + (m + 1)).slice(-2)] || {};
+  ((settings && settings.fixedExp) || []).forEach(function (f) {
+    if (!f.sendCheck || sentNow[f.name]) return;
+    if (f.freq === 'monthly' || (f.freq === 'yearly' && num(f.month) === m + 1)) hesoPending += num(f.amount);
+  });
 
   const recs = fsQuery('records', [['year', y], ['month', m]]);
   let used = 0, uncat = 0;

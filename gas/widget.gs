@@ -50,7 +50,8 @@ function widgetData() {
   const settings = fsGet('meta/settings');
   // 給料が入ってる月は「手取り − 家に入れる分 − 固定費 − へそくり」が使ってOK
   const payMap = (settings && settings.pay) || {};
-  const pay = payMap[y + '-' + ('0' + (m + 1)).slice(-2)];
+  let pay = payMap[y + '-' + ('0' + (m + 1)).slice(-2)];
+
   const hasPay = pay && num(pay.take) > 0;
   const fixed = ((settings && settings.fixedExp) || []).filter(function (f) {
     return f.freq === 'monthly' || (f.freq === 'yearly' && num(f.month) === m + 1);

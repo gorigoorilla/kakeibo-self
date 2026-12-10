@@ -567,6 +567,19 @@ button,input,select{font-family:inherit;}
           </div>
         </div>
         <div class="set-card">
+          <div class="set-head">給料マスタ(給料画面の初期値)</div>
+          <div class="set-row">
+            <div class="set-label">給料(残業なしの手取り)</div>
+            <input class="set-input" type="number" id="pay-m-take" placeholder="220000" inputmode="numeric">
+          </div>
+          <div class="set-row">
+            <div class="set-label">家に入れる分</div>
+            <input class="set-input" type="number" id="pay-m-home" placeholder="145000" inputmode="numeric">
+          </div>
+          <div class="set-note" style="margin-top:8px;" id="pay-m-calc"></div>
+          <div class="set-note" style="margin-top:4px;">給料日にホームの「給料を入れる」を開くと、この金額が最初から入ってる。残業代を足して、家に入れる額が違う月はそこで直してな。積立や貯金は固定費に入れとけば自動で引かれる</div>
+        </div>
+        <div class="set-card">
           <div class="set-head">カード・支払方法と予算</div>
           <div id="card-list"></div>
           <div class="add-row">
@@ -718,7 +731,8 @@ button,input,select{font-family:inherit;}
     <div class="modal-title">💴 給料を入れる</div>
     <div class="pay-mnav"><button class="mnav" id="pay-pm">&#8249;</button><span id="pay-month"></span><button class="mnav" id="pay-nm">&#8250;</button></div>
     <div class="set-note" style="text-align:center;margin:-6px 0 12px;">月末の給料は「翌月」の使ってOKになるで</div>
-    <div class="modal-row"><div class="modal-label">手取り</div><input class="modal-input modal-amt-big" type="number" id="pay-take" inputmode="numeric" placeholder="0"></div>
+    <div class="modal-row"><div class="modal-label">給料(残業なしの手取り)</div><input class="modal-input modal-amt-big" type="number" id="pay-take" inputmode="numeric" placeholder="0"></div>
+    <div class="modal-row"><div class="modal-label">残業代(手取りで増えた分)</div><input class="modal-input" type="number" id="pay-ot" inputmode="numeric" placeholder="0"></div>
     <div class="modal-row"><div class="modal-label">家に入れる分</div><input class="modal-input" type="number" id="pay-home" inputmode="numeric" placeholder="0"></div>
     <div class="modal-row"><div class="modal-label">🐷 へそくりに逃がす分(残業代から)</div><input class="modal-input" type="number" id="pay-heso" inputmode="numeric" placeholder="0"></div>
     <div class="pay-calc" id="pay-calc"></div>
@@ -783,7 +797,17 @@ function kkAmt(r){return Math.max(0,Math.min(Number(r.kakei)||0,Number(r.amount)
 function myAmt(r){return (Number(r.amount)||0)-kkAmt(r);}
 // 給料:settings.pay['2027-01']={take,home,heso,hesoSent,hesoSentAt} → その月の「使ってOK」
 function payKey(y,m){return y+'-'+String(m+1).padStart(2,'0');}
-function payFor(y,m){const p=(settings.pay||{})[payKey(y,m)];return p&&Number(p.take)>0?p:null;}
+function payFor(y,m){
+  const p=(settings.pay||{})[payKey(y,m)];return p&&Number(p.take)>0?p:null;
+}
+function calcPayMaster(){
+  const el=document.getElementById('pay-m-calc');if(!el)return;
+  const t=parseInt(document.getElementById('pay-m-take').value)||0,h=parseInt(document.getElementById('pay-m-home').value)||0;
+  if(!t){el.textContent='';return;}
+  const n=new Date(),fx=fixedFor(n.getFullYear(),n.getMonth());
+  el.innerHTML=`残業なしの月:${fmt(t)} − 家 ${fmt(h)} − 固定費 ${fmt(fx)} = <b style="color:var(--acc);">使ってOK ${fmt(t-h-fx)}</b>`;
+}
+document.addEventListener('input',e=>{if(e.target&&(e.target.id==='pay-m-take'||e.target.id==='pay-m-home'))calcPayMaster();});
 function fixedFor(y,m){return (settings.fixedExp||[]).filter(f=>f.freq==='monthly'||(f.freq==='yearly'&&Number(f.month)===m+1)).reduce((a,f)=>a+(Number(f.amount)||0),0);}
 function okFor(p,y,m){return (Number(p.take)||0)-(Number(p.home)||0)-fixedFor(y,m)-(Number(p.heso)||0);}
 function todayStr(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
@@ -865,6 +889,9 @@ function applySettings(){
 }
 function renderSettingsPage(){
   document.getElementById('total-budget').value=settings.totalBudget||'';
+  document.getElementById('pay-m-take').value=settings.payTake||'';
+  document.getElementById('pay-m-home').value=settings.payHome||'';
+  calcPayMaster();
   renderCardList();
   renderCatList();
   renderFixedList();
@@ -919,6 +946,8 @@ document.getElementById('exp-cat-add').addEventListener('click',async()=>{
 });
 document.getElementById('save-settings').addEventListener('click',async()=>{
   settings.totalBudget=parseInt(document.getElementById('total-budget').value)||0;
+  settings.payTake=parseInt(document.getElementById('pay-m-take').value)||0;
+  settings.payHome=parseInt(document.getElementById('pay-m-home').value)||0;
   await saveSettingsToDb();renderAll();
 });
 
@@ -962,8 +991,8 @@ function renderHome(){
   const budget=pay?Math.max(0,okFor(pay,cy,cm)):(settings.totalBudget||0);
   const br=document.getElementById('pay-break');
   if(pay){
-    br.innerHTML=`手取り ${fmt(pay.take)} − 家 ${fmt(pay.home||0)}<br>− 固定費 ${fmt(fixedFor(cy,cm))} − 🐷 ${fmt(pay.heso||0)}${pay.heso>0?(pay.hesoSent?' ✓':' <span style="color:var(--red);">まだ</span>'):''}`;
-    document.getElementById('pay-open').textContent='💴 給料を直す';
+    br.innerHTML=(pay.est?'<span style="color:var(--t2);">マスタで見込み</span><br>':'')+`${Number(pay.ot)?`給料 ${fmt(pay.take-pay.ot)} + 残業 ${fmt(pay.ot)}`:`手取り ${fmt(pay.take)}`} − 家 ${fmt(pay.home||0)}<br>− 固定費 ${fmt(fixedFor(cy,cm))}`+(pay.est?'':` − 🐷 ${fmt(pay.heso||0)}${pay.heso>0?(pay.hesoSent?' ✓':' <span style="color:var(--red);">まだ</span>'):''}`);
+    document.getElementById('pay-open').textContent=pay.est?'💴 給料を入れる':'💴 給料を直す';
   }else{
     br.textContent=settings.totalBudget?'給料未入力:設定の予算で計算中':'';
     document.getElementById('pay-open').textContent='💴 給料を入れる';
@@ -985,7 +1014,7 @@ function renderHome(){
     // バーは残り量を表示（右から減る）
     document.getElementById('budget-fill').style.width=remainPct+'%';
     document.getElementById('budget-fill').style.background=barColor;
-    document.getElementById('h-budget-label').innerHTML=`${pay?'使ってOK':'予算'} <strong>${fmt(budget)}</strong>`;
+    document.getElementById('h-budget-label').innerHTML=`${pay?(pay.est?'使ってOK(見込み)':'使ってOK'):'予算'} <strong>${fmt(budget)}</strong>`;
     document.getElementById('h-pct').textContent=remain<0?'予算超過！':pct+'% 使用';
   } else {
     document.getElementById('h-remain').textContent='--';
@@ -1382,18 +1411,19 @@ function openPay(){
 function fillPay(){
   const p=(settings.pay||{})[payKey(payY,payM)]||null;
   document.getElementById('pay-month').textContent=`${payY}年${payM+1}月に使う分`;
-  document.getElementById('pay-take').value=p?p.take:'';
+  document.getElementById('pay-take').value=p?(p.base??(p.take-(Number(p.ot)||0))):(settings.payTake||'');
+  document.getElementById('pay-ot').value=p&&Number(p.ot)?p.ot:'';
   document.getElementById('pay-home').value=p?(p.home??''):(settings.payHome||'');
   document.getElementById('pay-heso').value=p?(p.heso||''):'';
   document.getElementById('pay-del').style.display=p?'block':'none';
   calcPay();
 }
-function payInputs(){return{take:parseFloat(document.getElementById('pay-take').value)||0,home:parseFloat(document.getElementById('pay-home').value)||0,heso:parseFloat(document.getElementById('pay-heso').value)||0};}
+function payInputs(){const base=parseFloat(document.getElementById('pay-take').value)||0,ot=parseFloat(document.getElementById('pay-ot').value)||0;return{base,ot,take:base+ot,home:parseFloat(document.getElementById('pay-home').value)||0,heso:parseFloat(document.getElementById('pay-heso').value)||0};}
 function calcPay(){
   const v=payInputs(),fx=fixedFor(payY,payM),ok=v.take-v.home-fx-v.heso;
-  document.getElementById('pay-calc').innerHTML=`<div><span>手取り</span><span>${fmt(v.take)}</span></div><div><span>− 家に入れる分</span><span>${fmt(v.home)}</span></div><div><span>− 固定費(${payM+1}月分・自動)</span><span>${fmt(fx)}</span></div><div><span>− 🐷 へそくり</span><span>${fmt(v.heso)}</span></div><div class="tot"><span>使ってOK</span><b style="${ok<0?'color:var(--red);':''}">${ok<0?'-':''}${fmt(Math.abs(ok))}</b></div>`;
+  document.getElementById('pay-calc').innerHTML=`<div><span>給料</span><span>${fmt(v.base)}</span></div><div><span>+ 残業代</span><span>${fmt(v.ot)}</span></div><div style="border-top:1px dashed var(--bd2);margin-top:4px;padding-top:6px;color:var(--t1);"><span>= 手取り</span><span>${fmt(v.take)}</span></div><div><span>− 家に入れる分</span><span>${fmt(v.home)}</span></div><div><span>− 固定費(${payM+1}月分・自動)</span><span>${fmt(fx)}</span></div><div><span>− 🐷 へそくり</span><span>${fmt(v.heso)}</span></div><div class="tot"><span>使ってOK</span><b style="${ok<0?'color:var(--red);':''}">${ok<0?'-':''}${fmt(Math.abs(ok))}</b></div>`;
 }
-['pay-take','pay-home','pay-heso'].forEach(id=>document.getElementById(id).addEventListener('input',calcPay));
+['pay-take','pay-ot','pay-home','pay-heso'].forEach(id=>document.getElementById(id).addEventListener('input',calcPay));
 document.getElementById('pay-pm').addEventListener('click',()=>{payM--;if(payM<0){payM=11;payY--;}fillPay();});
 document.getElementById('pay-nm').addEventListener('click',()=>{payM++;if(payM>11){payM=0;payY++;}fillPay();});
 document.getElementById('pay-open').addEventListener('click',openPay);
@@ -1401,11 +1431,12 @@ document.getElementById('pay-open').addEventListener('click',openPay);
 document.getElementById('pay-modal-bg').addEventListener('click',e=>{if(e.target.id==='pay-modal-bg')e.target.classList.remove('on');});
 document.getElementById('pay-save').addEventListener('click',async()=>{
   const v=payInputs();
-  if(v.take<=0){toast('手取りを入れてな');return;}
+  if(v.take<=0){toast('給料を入れてな');return;}
+  if(v.heso>v.ot&&v.ot>0&&!confirm('へそくりが残業代より多いけどええ?'))return;
   if(v.take-v.home-fixedFor(payY,payM)-v.heso<0&&!confirm('使ってOKがマイナスになるけど保存する?'))return;
   const k=payKey(payY,payM),old=(settings.pay||{})[k]||{};
-  settings.pay={...(settings.pay||{}),[k]:{take:v.take,home:v.home,heso:v.heso,hesoSent:v.heso>0?(old.heso===v.heso?!!old.hesoSent:false):false,hesoSentAt:old.heso===v.heso?(old.hesoSentAt||null):null,savedAt:Date.now()}};
-  settings.payHome=v.home;
+  settings.pay={...(settings.pay||{}),[k]:{take:v.take,base:v.base,ot:v.ot,home:v.home,heso:v.heso,hesoSent:v.heso>0?(old.heso===v.heso?!!old.hesoSent:false):false,hesoSentAt:old.heso===v.heso?(old.hesoSentAt||null):null,savedAt:Date.now()}};
+  if(!settings.payHome)settings.payHome=v.home;
   await saveSettingsToDb();
   document.getElementById('pay-modal-bg').classList.remove('on');
   if(payY!==cy||payM!==cm){cy=payY;cm=payM;subscribe();}else renderAll();

@@ -559,6 +559,11 @@ button,input,select{font-family:inherit;}
     <!-- 設定 -->
     <div class="pg" id="pg-set">
       <div class="set-wrap">
+        <div class="set-card" id="qs-card" style="display:none;border-color:var(--acc);">
+          <div class="set-head">⚡ かんたん初期設定</div>
+          <div class="set-note" id="qs-list" style="line-height:1.9;"></div>
+          <button class="inp-btn" id="qs-btn" style="margin-top:10px;">まとめて登録する</button>
+        </div>
         <div class="set-card">
           <div class="set-head">月の予算</div>
           <div class="set-row">
@@ -898,7 +903,33 @@ function applySettings(){
   renderSettingsPage();
   renderInbox();
 }
+// かんたん初期設定:まだ入ってないものだけ出す
+function qsItems(){
+  const it=[],fx=settings.fixedExp||[];
+  const nl=settings.cards.find(c=>/NL/i.test(c));
+  if(!nl)it.push({t:'カード「NL」を追加',f:()=>settings.cards.push('NL')});
+  if(!settings.cards.includes('口座'))it.push({t:'支払方法「口座」を追加',f:()=>settings.cards.push('口座')});
+  if(!settings.expCats.includes('積立'))it.push({t:'カテゴリ「積立」を追加',f:()=>{const i=settings.expCats.indexOf(UNCAT);if(i>=0)settings.expCats.splice(i,0,'積立');else settings.expCats.push('積立');}});
+  if(!fx.some(f=>/SBI|NISA/i.test(f.name)))it.push({t:'固定費「SBI積立」¥10,000・NL・毎月・積立・📩自動スキップ',f:()=>settings.fixedExp.push({name:'SBI積立',amount:10000,card:settings.cards.find(c=>/NL/i.test(c))||'NL',cat:'積立',freq:'monthly',skipImport:true})});
+  if(!fx.some(f=>/住信|目的別/.test(f.name)))it.push({t:'固定費「住信 目的別」¥10,000・口座・毎月・積立',f:()=>settings.fixedExp.push({name:'住信 目的別',amount:10000,card:'口座',cat:'積立',freq:'monthly'})});
+  if(!Number(settings.payTake))it.push({t:'給料マスタ:給料(残業なし) ¥220,000',f:()=>{settings.payTake=220000;}});
+  if(!Number(settings.payHome))it.push({t:'給料マスタ:家に入れる分 ¥145,000',f:()=>{settings.payHome=145000;}});
+  return it;
+}
+function renderQs(){
+  const it=qsItems(),c=document.getElementById('qs-card');if(!c)return;
+  c.style.display=it.length?'':'none';
+  document.getElementById('qs-list').innerHTML='これを登録するで:<br>'+it.map(x=>'・'+esc(x.t)).join('<br>');
+}
+document.getElementById('qs-btn').addEventListener('click',async()=>{
+  const it=qsItems();if(!it.length)return;
+  if(!settings.fixedExp)settings.fixedExp=[];
+  it.forEach(x=>x.f());
+  await saveSettingsToDb();applySettings();renderSettingsPage();renderAll();
+  toast(`${it.length}個 登録したで ✓`);
+});
 function renderSettingsPage(){
+  renderQs();
   document.getElementById('total-budget').value=settings.totalBudget||'';
   document.getElementById('pay-m-take').value=settings.payTake||'';
   document.getElementById('pay-m-home').value=settings.payHome||'';

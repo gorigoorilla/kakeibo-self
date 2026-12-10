@@ -809,7 +809,18 @@ function calcPayMaster(){
 }
 document.addEventListener('input',e=>{if(e.target&&(e.target.id==='pay-m-take'||e.target.id==='pay-m-home'))calcPayMaster();});
 function fixedFor(y,m){return (settings.fixedExp||[]).filter(f=>f.freq==='monthly'||(f.freq==='yearly'&&Number(f.month)===m+1)).reduce((a,f)=>a+(Number(f.amount)||0),0);}
-function okFor(p,y,m){return (Number(p.take)||0)-(Number(p.home)||0)-fixedFor(y,m)-(Number(p.heso)||0);}
+// 過ぎた月は、その月に記録しておいた固定費を使う(あとで固定費を変えても過去の月は変わらへん)
+function nowPayKey(){const n=new Date();return payKey(n.getFullYear(),n.getMonth());}
+function fixedOf(p,y,m){const k=payKey(y,m);return (p&&p.fixed!=null&&k<nowPayKey())?Number(p.fixed):fixedFor(y,m);}
+function syncPayFixed(st){
+  const nk=nowPayKey();
+  Object.entries(st.pay||{}).forEach(([k,p])=>{
+    if(!p)return;const [y,m]=k.split('-').map(Number);
+    if(k>=nk||p.fixed==null)p.fixed=fixedFor(y,m-1);
+  });
+  return st;
+}
+function okFor(p,y,m){return (Number(p.take)||0)-(Number(p.home)||0)-fixedOf(p,y,m)-(Number(p.heso)||0);}
 function todayStr(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),2000);}
 function recCol(){return collection(db,'users',uid,'records');}
@@ -877,7 +888,7 @@ async function loadSettings(){
   try{const d=await getDoc(settingsDoc());if(d.exists())settings={...settings,...d.data()};}catch(e){}
 }
 async function saveSettingsToDb(){
-  try{await setDoc(settingsDoc(),settings);toast('保存しました ✓');}catch(e){toast('保存失敗');}
+  try{await setDoc(settingsDoc(),syncPayFixed(settings));toast('保存しました ✓');}catch(e){toast('保存失敗');}
 }
 function applySettings(){
   fillSel('exp-cat',settings.expCats,true);
@@ -919,7 +930,7 @@ window.saveCardBudget=async function(card,val){
   if(!settings.cardBudgets)settings.cardBudgets={};
   const n=parseFloat(val)||0;
   if(n>0)settings.cardBudgets[card]=n;else delete settings.cardBudgets[card];
-  await setDoc(settingsDoc(),settings);
+  await setDoc(settingsDoc(),syncPayFixed(settings));
   renderAll();toast('予算を保存しました ✓');
 };
 function renderCatList(){
@@ -930,19 +941,19 @@ function renderFixedList(){
   if(!settings.fixedExp||!settings.fixedExp.length){el.innerHTML='<div style="font-size:13px;color:var(--t3);padding:8px 0;">固定費なし</div>';return;}
   el.innerHTML=settings.fixedExp.map((f,i)=>`<div class="fixed-item" data-fixed="${i}" style="cursor:pointer;"><div class="fixed-top"><div style="min-width:0;"><div class="fixed-name">${esc(f.name)} <span style="font-size:11px;color:var(--t3);font-weight:500;">✎ タップで編集</span></div><div class="fixed-sub">${fmt(f.amount)} / ${esc(f.card)} / ${esc(f.cat||'')} / ${f.freq==='monthly'?'毎月':'毎年'+f.month+'月'}${f.skipImport?' / 📩自動スキップ':''}${f.sendCheck?' / ✅送ったチェック':''}</div></div><button class="cat-del" data-delfixed="${i}">×</button></div></div>`).join('');
 }
-window.delCard=async function(i){settings.cards.splice(i,1);await setDoc(settingsDoc(),settings);renderCardList();applySettings();toast('削除しました');};
-window.delCat=async function(i){settings.expCats.splice(i,1);await setDoc(settingsDoc(),settings);renderCatList();applySettings();toast('削除しました');};
-window.delFixed=async function(i){settings.fixedExp.splice(i,1);await setDoc(settingsDoc(),settings);renderFixedList();toast('削除しました');};
+window.delCard=async function(i){settings.cards.splice(i,1);await setDoc(settingsDoc(),syncPayFixed(settings));renderCardList();applySettings();toast('削除しました');};
+window.delCat=async function(i){settings.expCats.splice(i,1);await setDoc(settingsDoc(),syncPayFixed(settings));renderCatList();applySettings();toast('削除しました');};
+window.delFixed=async function(i){settings.fixedExp.splice(i,1);await setDoc(settingsDoc(),syncPayFixed(settings));renderFixedList();toast('削除しました');};
 
 document.getElementById('card-add').addEventListener('click',async()=>{
   const v=document.getElementById('card-new').value.trim();if(!v)return;
   settings.cards.push(v);document.getElementById('card-new').value='';
-  await setDoc(settingsDoc(),settings);renderCardList();applySettings();toast('追加しました ✓');
+  await setDoc(settingsDoc(),syncPayFixed(settings));renderCardList();applySettings();toast('追加しました ✓');
 });
 document.getElementById('exp-cat-add').addEventListener('click',async()=>{
   const v=document.getElementById('exp-cat-new').value.trim();if(!v)return;
   settings.expCats.push(v);document.getElementById('exp-cat-new').value='';
-  await setDoc(settingsDoc(),settings);renderCatList();applySettings();toast('追加しました ✓');
+  await setDoc(settingsDoc(),syncPayFixed(settings));renderCatList();applySettings();toast('追加しました ✓');
 });
 document.getElementById('save-settings').addEventListener('click',async()=>{
   settings.totalBudget=parseInt(document.getElementById('total-budget').value)||0;
@@ -991,7 +1002,7 @@ function renderHome(){
   const budget=pay?Math.max(0,okFor(pay,cy,cm)):(settings.totalBudget||0);
   const br=document.getElementById('pay-break');
   if(pay){
-    br.innerHTML=(pay.est?'<span style="color:var(--t2);">マスタで見込み</span><br>':'')+`${Number(pay.ot)?`給料 ${fmt(pay.take-pay.ot)} + 残業 ${fmt(pay.ot)}`:`手取り ${fmt(pay.take)}`} − 家 ${fmt(pay.home||0)}<br>− 固定費 ${fmt(fixedFor(cy,cm))}`+(pay.est?'':` − 🐷 ${fmt(pay.heso||0)}${pay.heso>0?(pay.hesoSent?' ✓':' <span style="color:var(--red);">まだ</span>'):''}`);
+    br.innerHTML=(pay.est?'<span style="color:var(--t2);">マスタで見込み</span><br>':'')+`${Number(pay.ot)?`給料 ${fmt(pay.take-pay.ot)} + 残業 ${fmt(pay.ot)}`:`手取り ${fmt(pay.take)}`} − 家 ${fmt(pay.home||0)}<br>− 固定費 ${fmt(fixedOf(pay,cy,cm))}`+(pay.est?'':` − 🐷 ${fmt(pay.heso||0)}${pay.heso>0?(pay.hesoSent?' ✓':' <span style="color:var(--red);">まだ</span>'):''}`);
     document.getElementById('pay-open').textContent=pay.est?'💴 給料を入れる':'💴 給料を直す';
   }else{
     br.textContent=settings.totalBudget?'給料未入力:設定の予算で計算中':'';
@@ -1420,7 +1431,7 @@ function fillPay(){
 }
 function payInputs(){const base=parseFloat(document.getElementById('pay-take').value)||0,ot=parseFloat(document.getElementById('pay-ot').value)||0;return{base,ot,take:base+ot,home:parseFloat(document.getElementById('pay-home').value)||0,heso:parseFloat(document.getElementById('pay-heso').value)||0};}
 function calcPay(){
-  const v=payInputs(),fx=fixedFor(payY,payM),ok=v.take-v.home-fx-v.heso;
+  const v=payInputs(),fx=fixedOf((settings.pay||{})[payKey(payY,payM)],payY,payM),ok=v.take-v.home-fx-v.heso;
   document.getElementById('pay-calc').innerHTML=`<div><span>給料</span><span>${fmt(v.base)}</span></div><div><span>+ 残業代</span><span>${fmt(v.ot)}</span></div><div style="border-top:1px dashed var(--bd2);margin-top:4px;padding-top:6px;color:var(--t1);"><span>= 手取り</span><span>${fmt(v.take)}</span></div><div><span>− 家に入れる分</span><span>${fmt(v.home)}</span></div><div><span>− 固定費(${payM+1}月分・自動)</span><span>${fmt(fx)}</span></div><div><span>− 🐷 へそくり</span><span>${fmt(v.heso)}</span></div><div class="tot"><span>使ってOK</span><b style="${ok<0?'color:var(--red);':''}">${ok<0?'-':''}${fmt(Math.abs(ok))}</b></div>`;
 }
 ['pay-take','pay-ot','pay-home','pay-heso'].forEach(id=>document.getElementById(id).addEventListener('input',calcPay));
@@ -1433,7 +1444,7 @@ document.getElementById('pay-save').addEventListener('click',async()=>{
   const v=payInputs();
   if(v.take<=0){toast('給料を入れてな');return;}
   if(v.heso>v.ot&&v.ot>0&&!confirm('へそくりが残業代より多いけどええ?'))return;
-  if(v.take-v.home-fixedFor(payY,payM)-v.heso<0&&!confirm('使ってOKがマイナスになるけど保存する?'))return;
+  if(v.take-v.home-fixedOf((settings.pay||{})[payKey(payY,payM)],payY,payM)-v.heso<0&&!confirm('使ってOKがマイナスになるけど保存する?'))return;
   const k=payKey(payY,payM),old=(settings.pay||{})[k]||{};
   settings.pay={...(settings.pay||{}),[k]:{take:v.take,base:v.base,ot:v.ot,home:v.home,heso:v.heso,hesoSent:v.heso>0?(old.heso===v.heso?!!old.hesoSent:false):false,hesoSentAt:old.heso===v.heso?(old.hesoSentAt||null):null,savedAt:Date.now()}};
   if(!settings.payHome)settings.payHome=v.home;
@@ -1821,7 +1832,7 @@ function learnRule(shop,cat){
   const kw=ruleKey(shop);
   settings.mailRules=(settings.mailRules||[]).filter(r=>r.kw!==kw);
   settings.mailRules.unshift({kw,cat});
-  setDoc(settingsDoc(),settings).catch(()=>{});
+  setDoc(settingsDoc(),syncPayFixed(settings)).catch(()=>{});
 }
 async function takeInbox(el,{save=true}={}){
   const it=inbox.find(x=>x.id===el.dataset.id);if(!it)return false;
@@ -1843,7 +1854,7 @@ async function takeInbox(el,{save=true}={}){
       settings.mailRules.unshift({kw,cat});learned=changed=true;
     }
   }
-  if(changed&&save)await setDoc(settingsDoc(),settings);
+  if(changed&&save)await setDoc(settingsDoc(),syncPayFixed(settings));
   return changed;
 }
 // 取込待ちを開くとき、その月の記録を読んで「手入力済みかも」を調べる(メール取込の分も対象)
@@ -1889,7 +1900,7 @@ document.getElementById('inbox-all').addEventListener('click',async()=>{
   if(!confirm(`${els.length}件まとめて追加する?`+(dupN?`\n(重複かもの${dupN}件は残しとくで)`:'')))return;
   let ok=0,learned=false;
   for(const el of els){try{if(await takeInbox(el,{save:false}))learned=true;ok++;}catch(e){}}
-  if(learned)await setDoc(settingsDoc(),settings);
+  if(learned)await setDoc(settingsDoc(),syncPayFixed(settings));
   toast(`${ok}件 追加しました ✓`);
   if(!dupN)document.getElementById('inbox-modal-bg').classList.remove('on');
 });
@@ -2031,7 +2042,7 @@ function renderRuleList(){
 }
 document.getElementById('rule-list').addEventListener('click',async e=>{
   const b=e.target.closest('[data-rule]');if(!b)return;
-  settings.mailRules.splice(+b.dataset.rule,1);await setDoc(settingsDoc(),settings);renderRuleList();toast('削除しました');
+  settings.mailRules.splice(+b.dataset.rule,1);await setDoc(settingsDoc(),syncPayFixed(settings));renderRuleList();toast('削除しました');
 });
 // 表示中の月の記録をぜんぶ消す(2回確認)
 document.getElementById('wipe-month').addEventListener('click',async()=>{
@@ -2075,7 +2086,7 @@ function openFixedModal(i){
 }
 document.getElementById('fixed-list').addEventListener('click',async e=>{
   const del=e.target.closest('[data-delfixed]');
-  if(del){e.stopPropagation();const i=+del.dataset.delfixed;if(!confirm(`「${settings.fixedExp[i].name}」を消す?`))return;settings.fixedExp.splice(i,1);await setDoc(settingsDoc(),settings);renderFixedList();toast('削除しました');return;}
+  if(del){e.stopPropagation();const i=+del.dataset.delfixed;if(!confirm(`「${settings.fixedExp[i].name}」を消す?`))return;settings.fixedExp.splice(i,1);await setDoc(settingsDoc(),syncPayFixed(settings));renderFixedList();toast('削除しました');return;}
   const it=e.target.closest('[data-fixed]');if(it)openFixedModal(+it.dataset.fixed);
 });
 document.getElementById('fixed-add').addEventListener('click',()=>{
@@ -2097,7 +2108,7 @@ document.getElementById('fixed-modal-ok').addEventListener('click',async()=>{
   if(fixedOpt.skip)entry.skipImport=true;
   if(fixedOpt.check)entry.sendCheck=true;
   if(editingFixed>=0)settings.fixedExp[editingFixed]=entry;else settings.fixedExp.push(entry);
-  await setDoc(settingsDoc(),settings);
+  await setDoc(settingsDoc(),syncPayFixed(settings));
   renderFixedList();
   document.getElementById('fixed-modal-bg').classList.remove('on');
   toast(editingFixed>=0?'固定費を更新しました ✓':'固定費を登録しました ✓');

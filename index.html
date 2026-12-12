@@ -367,6 +367,10 @@ button,input,select{font-family:inherit;}
 .kk-badge.tap:active{transform:scale(.95);}
 .detail-sub{text-align:center;margin:-8px 0 14px;font-size:12px;color:var(--t2);line-height:1.7;}
 .detail-sub b{font-family:var(--num);color:var(--t1);}
+.rf-badge{display:inline-flex;align-items:center;gap:3px;font-size:10px;font-weight:700;padding:2px 7px;border-radius:99px;margin-top:4px;margin-right:4px;background:rgba(120,190,255,.14);color:#8cc8ff;border:1px solid rgba(120,190,255,.35);}
+.rec-amt.cancel{text-decoration:line-through;color:var(--t3);}
+.card-name-btn{background:none;border:none;color:var(--t1);font-size:inherit;font-weight:700;padding:0;cursor:pointer;text-align:left;}
+.card-name-btn span{font-size:11px;color:var(--t3);font-weight:500;margin-left:6px;}
 .modal-del{display:block;width:100%;margin-top:12px;height:46px;border-radius:16px;border:1px solid var(--red);background:transparent;color:var(--red);font-size:14px;font-weight:700;cursor:pointer;}
 .modal-del:active{background:rgba(255,107,129,.12);}
 
@@ -653,6 +657,11 @@ button,input,select{font-family:inherit;}
     <div class="modal-row"><div class="modal-label">支払方法</div><select class="pick-src" id="modal-card"></select><div class="pill-row" id="modal-card-pills"></div></div>
     <div class="modal-row"><div class="modal-label">日付</div><input class="modal-input" type="date" id="modal-date"></div>
     <div class="modal-row"><div class="modal-label">メモ</div><input class="modal-input" id="modal-note" placeholder="メモ（任意）"></div>
+    <div class="modal-row"><div class="modal-label">↩ 返金・取消</div>
+      <div class="kk-seg" id="rf-seg"><button class="pill" data-rf="none" type="button">なし</button><button class="pill" data-rf="all" type="button">全額(取消)</button><button class="pill" data-rf="part" type="button">一部</button></div>
+      <div class="kk-part" id="rf-part"><input class="modal-input" type="number" id="modal-rf-amt" inputmode="numeric" placeholder="返ってきた金額"></div>
+      <div class="set-note" style="margin-top:6px;">間違って引かれた・返品した分。消さずにこれを付けとくと、CSVを取り込み直しても二重にならへん</div>
+    </div>
     <div class="modal-row"><div class="modal-label">🏠 家計からもらう</div>
       <div class="kk-seg" id="kk-seg"><button class="pill" data-kk="none" type="button">なし</button><button class="pill" data-kk="all" type="button">全額</button><button class="pill" data-kk="part" type="button">一部</button></div>
       <div class="kk-part" id="kk-part"><input class="modal-input" type="number" id="modal-kk-amt" inputmode="numeric" placeholder="家計の分の金額"></div>
@@ -798,8 +807,11 @@ const COLORS=['#c8f560','#7dd3fc','#f9a8d4','#fcd34d','#a78bfa','#5eead4','#fb92
 
 function fmt(n){return'¥'+Math.round(n).toLocaleString();}
 // 家計からもらう分(kakei)は自分の予算から外す
-function kkAmt(r){return Math.max(0,Math.min(Number(r.kakei)||0,Number(r.amount)||0));}
-function myAmt(r){return (Number(r.amount)||0)-kkAmt(r);}
+// 返金・取消(refund)はその分を使った額から引く。家計の分はその残りから
+function rfAmt(r){return Math.max(0,Math.min(Number(r.refund)||0,Number(r.amount)||0));}
+function baseAmt(r){return (Number(r.amount)||0)-rfAmt(r);}
+function kkAmt(r){return Math.max(0,Math.min(Number(r.kakei)||0,baseAmt(r)));}
+function myAmt(r){return baseAmt(r)-kkAmt(r);}
 // 給料:settings.pay['2027-01']={take,home,heso,hesoSent,hesoSentAt} → その月の「使ってOK」
 function payKey(y,m){return y+'-'+String(m+1).padStart(2,'0');}
 function payFor(y,m){
@@ -947,7 +959,7 @@ function renderCardList(){
   el.innerHTML=(settings.cards||[]).map((c,i)=>`
     <div class="set-row" style="flex-direction:column;align-items:stretch;gap:8px;">
       <div style="display:flex;align-items:center;justify-content:space-between;">
-        <span class="set-label">💳 ${c}</span>
+        <button class="card-name-btn set-label" onclick="window.renameCard(${i})">💳 ${esc(c)}<span>✎ 名前を変える</span></button>
         <button class="cat-del" onclick="window.delCard(${i})">×</button>
       </div>
       <div style="display:flex;align-items:center;gap:8px;">
@@ -972,7 +984,26 @@ function renderFixedList(){
   if(!settings.fixedExp||!settings.fixedExp.length){el.innerHTML='<div style="font-size:13px;color:var(--t3);padding:8px 0;">固定費なし</div>';return;}
   el.innerHTML=settings.fixedExp.map((f,i)=>`<div class="fixed-item" data-fixed="${i}" style="cursor:pointer;"><div class="fixed-top"><div style="min-width:0;"><div class="fixed-name">${esc(f.name)} <span style="font-size:11px;color:var(--t3);font-weight:500;">✎ タップで編集</span></div><div class="fixed-sub">${fmt(f.amount)} / ${esc(f.card)} / ${esc(f.cat||'')} / ${f.freq==='monthly'?'毎月':'毎年'+f.month+'月'}${f.skipImport?' / 📩自動スキップ':''}${f.sendCheck?' / ✅送ったチェック':''}</div></div><button class="cat-del" data-delfixed="${i}">×</button></div></div>`).join('');
 }
-window.delCard=async function(i){settings.cards.splice(i,1);await setDoc(settingsDoc(),syncPayFixed(settings));renderCardList();applySettings();toast('削除しました');};
+window.renameCard=async function(i){
+  const old=settings.cards[i];if(old==null)return;
+  const nv=(prompt('新しい名前(今までの支出・固定費・予算もまとめて変わるで)',old)||'').trim();
+  if(!nv||nv===old)return;
+  if(settings.cards.includes(nv)){toast('その名前はもうあるで');return;}
+  settings.cards[i]=nv;
+  if(settings.cardBudgets&&old in settings.cardBudgets){settings.cardBudgets[nv]=settings.cardBudgets[old];delete settings.cardBudgets[old];}
+  (settings.fixedExp||[]).forEach(f=>{if(f.card===old)f.card=nv;});
+  await setDoc(settingsDoc(),syncPayFixed(settings));
+  // 今までの支出も付け替え
+  let n=0;
+  try{
+    const qs=await getDocs(query(recCol(),where('card','==',old)));
+    for(const d of qs.docs){await updateDoc(doc(db,'users',uid,'records',d.id),{card:nv});n++;}
+  }catch(e){console.error(e);toast('支出の付け替えに失敗: '+(e.code||e.message));}
+  histRecs.forEach(r=>{if(r.card===old)r.card=nv;});
+  renderCardList();renderFixedList();applySettings();renderAll();
+  toast(`「${old}」→「${nv}」に変えたで(支出 ${n}件)`);
+};
+window.delCard=async function(i){if(!confirm(`「${settings.cards[i]}」を消す?(今までの支出はそのまま残る)`))return;settings.cards.splice(i,1);await setDoc(settingsDoc(),syncPayFixed(settings));renderCardList();applySettings();toast('削除しました');};
 window.delCat=async function(i){settings.expCats.splice(i,1);await setDoc(settingsDoc(),syncPayFixed(settings));renderCatList();applySettings();toast('削除しました');};
 window.delFixed=async function(i){settings.fixedExp.splice(i,1);await setDoc(settingsDoc(),syncPayFixed(settings));renderFixedList();toast('削除しました');};
 
@@ -1105,10 +1136,10 @@ function recHtml(r,withDel){
     <div class="rec-body">
       <div class="rec-cat">${r.cat}</div>
       <div class="rec-meta">${metas.join('<span class="rec-meta-dot"></span>')}</div>
-      ${kkBadgeTap(r)}
+      ${rfAmt(r)>0?`<span class="rf-badge">↩ ${rfAmt(r)>=r.amount?'取消':'返金 '+fmt(rfAmt(r))}</span>`:''}${kkBadgeTap(r)}
     </div>
     <div style="display:flex;align-items:center;gap:8px;">
-      <div><div class="rec-amt">-${fmt(r.amount)}</div>${kkAmt(r)>0&&myAmt(r)>0?`<div class="rec-amt-sub">自分 ${fmt(myAmt(r))}</div>`:''}</div>${del}
+      <div><div class="rec-amt${rfAmt(r)>=r.amount&&r.amount>0?' cancel':''}">-${fmt(r.amount)}</div>${(kkAmt(r)>0||rfAmt(r)>0)&&myAmt(r)>0?`<div class="rec-amt-sub">自分 ${fmt(myAmt(r))}</div>`:''}</div>${del}
     </div>
   </div></div>`;
 }
@@ -1412,7 +1443,9 @@ window.editR=function(id){
   document.getElementById('modal-amt').value=r.amount;
   document.getElementById('modal-note').value=r.note||'';
   const k=kkAmt(r);
-  kkEdit={mode:k<=0?'none':k>=r.amount?'all':'part',paid:!!r.kakeiPaid};
+  kkEdit={mode:k<=0?'none':k>=baseAmt(r)?'all':'part',paid:!!r.kakeiPaid};
+  const rf=rfAmt(r);rfMode=rf<=0?'none':rf>=r.amount?'all':'part';
+  document.getElementById('modal-rf-amt').value=rfMode==='part'?rf:'';renderRfEdit();
   document.getElementById('modal-kk-amt').value=kkEdit.mode==='part'?k:'';
   renderKkEdit();
   const d=new Date(r.createdAt);
@@ -1433,10 +1466,14 @@ document.getElementById('modal-save').addEventListener('click',async()=>{
   const ds=document.getElementById('modal-date').value||todayStr();
   const nd=new Date(ds);
   try{
+    let refund=0;
+    if(rfMode==='all')refund=a;
+    else if(rfMode==='part'){refund=parseFloat(document.getElementById('modal-rf-amt').value)||0;if(refund<=0||refund>a){toast('返金は 1〜'+fmt(a)+' で入れてな');return;}}
+    const left=a-refund;
     let kakei=0;
-    if(kkEdit.mode==='all')kakei=a;
-    else if(kkEdit.mode==='part'){kakei=parseFloat(document.getElementById('modal-kk-amt').value)||0;if(kakei<=0||kakei>a){toast('家計の分は 1〜'+fmt(a)+' で入れてな');return;}}
-    await updateDoc(doc(db,'users',uid,'records',editingId),{kakei,kakeiPaid:kakei>0?kkEdit.paid:null,kakeiPaidAt:kakei>0&&kkEdit.paid?(records.find(x=>x.id===editingId)?.kakeiPaidAt||Date.now()):null,amount:a,cat:document.getElementById('modal-cat').value,card:document.getElementById('modal-card').value,note:document.getElementById('modal-note').value.trim(),year:nd.getFullYear(),month:nd.getMonth(),createdAt:nd.getTime()+43200000});
+    if(kkEdit.mode==='all')kakei=left;
+    else if(kkEdit.mode==='part'){kakei=parseFloat(document.getElementById('modal-kk-amt').value)||0;if(kakei<=0||kakei>left){toast('家計の分は 1〜'+fmt(left)+' で入れてな');return;}}
+    await updateDoc(doc(db,'users',uid,'records',editingId),{refund,kakei,kakeiPaid:kakei>0?kkEdit.paid:null,kakeiPaidAt:kakei>0&&kkEdit.paid?(records.find(x=>x.id===editingId)?.kakeiPaidAt||Date.now()):null,amount:a,cat:document.getElementById('modal-cat').value,card:document.getElementById('modal-card').value,note:document.getElementById('modal-note').value.trim(),year:nd.getFullYear(),month:nd.getMonth(),createdAt:nd.getTime()+43200000});
     document.getElementById('edit-modal').classList.remove('on');toast('更新しました ✓');
   }catch(e){toast('更新失敗');}
 });
@@ -1519,6 +1556,14 @@ document.getElementById('heso-banner').addEventListener('click',async()=>{
   }
   if(changed){await saveSettingsToDb();renderAll();}
 });
+
+// 返金・取消:編集画面
+let rfMode='none';
+function renderRfEdit(){
+  document.querySelectorAll('#rf-seg [data-rf]').forEach(b=>b.classList.toggle('on',b.dataset.rf===rfMode));
+  document.getElementById('rf-part').classList.toggle('on',rfMode==='part');
+}
+document.getElementById('rf-seg').addEventListener('click',e=>{const b=e.target.closest('[data-rf]');if(!b)return;rfMode=b.dataset.rf;if(rfMode==='part')setTimeout(()=>document.getElementById('modal-rf-amt').focus(),50);renderRfEdit();});
 
 // 家計からもらう:編集画面
 let kkEdit={mode:'none',paid:false};

@@ -1739,11 +1739,22 @@ function guessCat(shop){
   for(const [kws,cat] of DEFAULT_RULES){if(settings.expCats.includes(cat)&&kws.split('|').some(k=>hasKw(n,k)))return cat;}
   return null;
 }
+// メール・CSVのカード名(三井住友カード / Amazon / Olive …)→ アプリのカード名
+const CASH_RE=/現金|口座|振替|銀行/;
 function guessCard(hint){
   const cards=settings.cards||[];if(!hint)return cards[0];
   if(cards.includes(hint))return hint;
   const h=normShop(hint);
-  return cards.find(c=>normShop(c).includes(h)||h.includes(normShop(c)))||cards[0];
+  const hit=cards.find(c=>{const n=normShop(c);return n&&(n.includes(h)||h.includes(n));});
+  if(hit)return hit;
+  const byRe=re=>cards.find(c=>re.test(normShop(c)));
+  let c=null;
+  if(/AMAZON|アマゾン/.test(h))c=byRe(/AMAZON|アマゾン/);
+  else if(/OLIVE|オリーブ/.test(h))c=byRe(/OLIVE|オリーブ/);
+  else if(/三井住友|SMBC|VPASS|NL|ナンバーレス/.test(h))c=byRe(/NL|三井住友|SMBC|ナンバーレス/)&&cards.find(x=>/NL|三井住友|SMBC|ナンバーレス/.test(normShop(x))&&!/AMAZON|OLIVE/.test(normShop(x)));
+  else if(/PAYPAY/.test(h))c=byRe(/PAYPAY/);
+  // それでも決まらんときは、現金・口座以外の最初のカード
+  return c||cards.find(x=>!CASH_RE.test(x))||cards[0];
 }
 // 固定費とかぶってそうか:名前が似てる or 同じ金額・同じカード(毎年のものはその月だけ)
 function looksFixed(shop,it){

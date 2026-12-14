@@ -991,17 +991,7 @@ function qsItems(){
   if(fx.some(f=>f.card==='口座'&&!settings.cards.includes('口座')))it.push({t:'固定費の支払方法「口座」を「'+AUTO_PAY+'」に直す',f:()=>settings.fixedExp.forEach(f=>{if(f.card==='口座'&&!settings.cards.includes('口座'))f.card=AUTO_PAY;})});
   if(!settings.expCats.includes('積立'))it.push({t:'カテゴリ「積立」を追加',f:()=>{const i=settings.expCats.indexOf(UNCAT);if(i>=0)settings.expCats.splice(i,0,'積立');else settings.expCats.push('積立');}});
   if(!fx.some(f=>/SBI|NISA/i.test(f.name)))it.push({t:'固定費「SBI積立」¥10,000・NL・毎月・積立・📩自動スキップ',f:()=>settings.fixedExp.push({name:'SBI積立',amount:10000,card:settings.cards.find(c=>/NL/i.test(c))||'NL',cat:'積立',freq:'monthly',skipImport:true})});
-  // 住信の目的別は4つに分けて登録(合計1.5万)。前の「住信 目的別」1行があったら入れ替える
-  const SUMI=[['住信 自分',4000],['住信 子ども',3000],['住信 旅行',3000],['住信 生活',5000]];
-  const sumiMiss=SUMI.filter(([n])=>!fx.some(f=>f.name===n));
-  const sumiOld=fx.findIndex(f=>f.name==='住信 目的別');
-  if(sumiMiss.length||sumiOld>=0){
-    const t=sumiMiss.map(([n,a])=>`${n.replace('住信 ','')} ${fmt(a)}`).join('/');
-    it.push({t:(sumiOld>=0?`固定費「住信 目的別」${fmt(fx[sumiOld].amount)}を消して、`:'')+(sumiMiss.length?`住信を分けて登録(${t})・${AUTO_PAY}・毎月・積立`:''),f:()=>{
-      const o=settings.fixedExp.findIndex(f=>f.name==='住信 目的別');if(o>=0)settings.fixedExp.splice(o,1);
-      SUMI.forEach(([n,a])=>{if(!settings.fixedExp.some(f=>f.name===n))settings.fixedExp.push({name:n,amount:a,card:AUTO_PAY,cat:'積立',freq:'monthly'});});
-    }});
-  }
+  if(!fx.some(f=>/住信|目的別/.test(f.name)))it.push({t:'固定費「住信 目的別」¥10,000・'+AUTO_PAY+'・毎月・積立',f:()=>settings.fixedExp.push({name:'住信 目的別',amount:10000,card:AUTO_PAY,cat:'積立',freq:'monthly'})});
   if(!Number(settings.payTake))it.push({t:'給料マスタ:給料(残業なし) ¥220,000',f:()=>{settings.payTake=220000;}});
   if(!Number(settings.payHome))it.push({t:'給料マスタ:家に入れる分 ¥145,000',f:()=>{settings.payHome=145000;}});
   return it;

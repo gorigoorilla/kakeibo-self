@@ -421,6 +421,12 @@ button,input,select{font-family:inherit;}
 .flow-step.wait .flow-act{background:var(--acc);color:var(--acc-ink);}
 .pw-note{font-size:12px;line-height:1.7;color:#ffc857;background:rgba(255,200,87,.1);border:1px solid rgba(255,200,87,.4);border-radius:12px;padding:10px 12px;margin-bottom:12px;}
 .pw-note b{color:#ffe29a;}
+.set-sec{font-size:12px;font-weight:700;color:var(--t3);letter-spacing:.08em;margin:6px 4px 8px;}
+.set-more{margin-top:8px;}
+.set-more>summary{list-style:none;cursor:pointer;padding:14px 18px;border-radius:18px;border:1px dashed var(--bd2);color:var(--t2);font-size:13px;font-weight:700;margin-bottom:12px;}
+.set-more>summary::-webkit-details-marker{display:none;}
+.set-more>summary::after{content:' ▾';}
+.set-more[open]>summary::after{content:' ▴';}
 .modal-del{display:block;width:100%;margin-top:12px;height:46px;border-radius:16px;border:1px solid var(--red);background:transparent;color:var(--red);font-size:14px;font-weight:700;cursor:pointer;}
 .modal-del:active{background:rgba(255,107,129,.12);}
 
@@ -615,13 +621,7 @@ button,input,select{font-family:inherit;}
           <div class="set-note" id="qs-list" style="line-height:1.9;"></div>
           <button class="inp-btn" id="qs-btn" style="margin-top:10px;">まとめて登録する</button>
         </div>
-        <div class="set-card">
-          <div class="set-head">月の予算</div>
-          <div class="set-row">
-            <div class="set-label">全体予算</div>
-            <input class="set-input" type="number" id="total-budget" placeholder="0" inputmode="numeric">
-          </div>
-        </div>
+        <div class="set-sec">毎月のこと</div>
         <div class="set-card">
           <div class="set-head">給料マスタ(給料画面の初期値)</div>
           <div class="set-row">
@@ -635,6 +635,7 @@ button,input,select{font-family:inherit;}
           <div class="set-note" style="margin-top:8px;" id="pay-m-calc"></div>
           <div class="set-note" style="margin-top:4px;">給料日にホームの「給料を入れる」を開くと、この金額が最初から入ってる。残業代を足して、家に入れる額が違う月はそこで直してな。積立や貯金は固定費に入れとけば自動で引かれる</div>
         </div>
+        <button class="save-btn" id="save-settings" style="margin:-4px 0 14px;">給料マスタを保存</button>
         <div class="set-card">
           <div class="set-head">カード・支払方法と いつもの振り分け</div>
           <div class="set-note" style="margin-bottom:8px;">ここの金額が、給料日の「③ 振り分け」の初期値になるで。月ごとの金額は給料日の流れで決める</div>
@@ -646,6 +647,22 @@ button,input,select{font-family:inherit;}
           </div>
         </div>
         <div class="set-card">
+          <div class="set-head">固定費</div>
+          <div id="fixed-list"></div>
+          <button class="add-btn" id="fixed-add" style="width:100%;height:44px;margin-top:12px;">＋ 固定費を登録</button>
+        </div>
+        <div class="set-sec">取込</div>
+        <div class="set-card">
+          <div class="set-head">📥 取込(CSV)</div>
+          <div class="set-head" style="margin:4px 0 6px;font-size:13px;">PayPay</div>
+          <div class="set-note">PayPayは支払いのメールが来えへんから、取引履歴のCSVを読み込む方式。PayPayアプリ → 取引履歴 → 右上の「取引履歴のダウンロード」で作ったファイルを選んでな。読み込んだ分は「メールから取込」と同じ画面で確認できる。</div>
+          <label class="add-btn" style="display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin-top:10px;">📄 PayPayのCSVを読み込む<input type="file" id="paypay-file" accept=".csv,text/csv" style="display:none;"></label>
+          <div class="set-head" style="margin:20px 0 6px;font-size:13px;">カード明細(Vpass)</div>
+          <div class="set-note">メール通知をオンにする前の分は、Vpassの「ご利用明細」からCSVをダウンロードして読み込んでな。1か月ずつ読めるし、同じファイルを2回読んでも二重には入らへん。</div>
+          <label class="add-btn" style="display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin-top:10px;">💳 カード明細のCSVを読み込む<input type="file" id="card-file" accept=".csv,text/csv" style="display:none;"></label>
+        </div>
+        <details class="set-more"><summary>最初に1回だけ・たまに使う設定</summary>
+        <div class="set-card">
           <div class="set-head">支出カテゴリ</div>
           <div id="exp-cat-list"></div>
           <div class="add-row">
@@ -654,29 +671,27 @@ button,input,select{font-family:inherit;}
           </div>
         </div>
         <div class="set-card">
-          <div class="set-head">固定費</div>
-          <div id="fixed-list"></div>
-          <button class="add-btn" id="fixed-add" style="width:100%;height:44px;margin-top:12px;">＋ 固定費を登録</button>
-        </div>
-        <div class="set-card">
           <div class="set-head">メール自動取込</div>
           <div class="set-note">カードの利用通知メールをGASが読み取って、ここに届けてくれる。GASの設定にこのIDを貼ってな。</div>
           <div class="uid-box"><div class="uid-val" id="uid-val"></div><button class="add-btn" id="uid-copy">コピー</button></div>
-          <div class="set-head" style="margin:20px 0 6px;">PayPayの取込</div>
-          <div class="set-note">PayPayは支払いのメールが来えへんから、取引履歴のCSVを読み込む方式。PayPayアプリ → 取引履歴 → 右上の「取引履歴のダウンロード」で作ったファイルを選んでな。読み込んだ分は「メールから取込」と同じ画面で確認できる。</div>
-          <label class="add-btn" style="display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin-top:10px;">📄 PayPayのCSVを読み込む<input type="file" id="paypay-file" accept=".csv,text/csv" style="display:none;"></label>
-          <div class="set-head" style="margin:20px 0 6px;">カード明細の取込(過去の分)</div>
-          <div class="set-note">メール通知をオンにする前の分は、Vpassの「ご利用明細」からCSVをダウンロードして読み込んでな。1か月ずつ読めるし、同じファイルを2回読んでも二重には入らへん。</div>
-          <label class="add-btn" style="display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin-top:10px;">💳 カード明細のCSVを読み込む<input type="file" id="card-file" accept=".csv,text/csv" style="display:none;"></label>
-          <div class="set-head" style="margin:20px 0 6px;">覚えた店名ルール</div>
+        </div>
+        <div class="set-card">
+          <div class="set-head" >覚えた店名ルール</div>
           <div id="rule-list"></div>
         </div>
-        <button class="save-btn" id="save-settings">設定を保存</button>
-        <div class="set-card" style="margin-top:16px;border-color:rgba(255,107,129,0.35);">
+        <div class="set-card" style="border-color:rgba(255,107,129,0.35);">
           <div class="set-head" style="color:var(--red);">データの整理</div>
           <div class="set-note" id="wipe-note">表示してる月の記録をぜんぶ消す。消したら元に戻されへんから気をつけてな。</div>
           <button class="add-btn" id="wipe-month" style="width:100%;margin-top:10px;color:var(--red);border-color:rgba(255,107,129,0.45);"></button>
         </div>
+        <div class="set-card" style="display:none;">
+          <div class="set-head">月の予算</div>
+          <div class="set-row">
+            <div class="set-label">全体予算</div>
+            <input class="set-input" type="number" id="total-budget" placeholder="0" inputmode="numeric">
+          </div>
+        </div>
+        </details>
         <div class="set-note" id="layout-debug" style="margin-top:14px;font-family:ui-monospace,Menlo,monospace;font-size:10px;text-align:center;"></div>
       </div>
     </div>
@@ -1167,7 +1182,8 @@ function renderHome(){
   const pay=payFor(cy,cm);
   // 給料が入ってる月は、固定費は枠から先に引いてるので記録の固定費は数えない
   const total=records.reduce((s,r)=>s+(pay&&r.isFixed?0:myAmt(r)),0);
-  const budget=pay?Math.max(0,okFor(pay,cy,cm)):(settings.totalBudget||0);
+  const usualSum=sumObj(settings.cardBudgets);
+  const budget=pay?Math.max(0,okFor(pay,cy,cm)):(usualSum||settings.totalBudget||0);
   const br=document.getElementById('pay-break');
   if(pay){
     br.innerHTML=(pay.est?'<span style="color:var(--t2);">マスタで見込み</span><br>':'')+`${Number(pay.ot)?`給料 ${fmt(pay.take-pay.ot)} + 残業 ${fmt(pay.ot)}`:`手取り ${fmt(pay.take)}`} − 家 ${fmt(pay.home||0)}<br>− 固定費 ${fmt(fixedOf(pay,cy,cm))}`+(pay.est?'':` − 🐷 ${fmt(pay.heso||0)}${pay.heso>0?(pay.hesoSent?' ✓':' <span style="color:var(--red);">まだ</span>'):''}`);
@@ -1193,7 +1209,7 @@ function renderHome(){
     // バーは残り量を表示（右から減る）
     document.getElementById('budget-fill').style.width=remainPct+'%';
     document.getElementById('budget-fill').style.background=barColor;
-    document.getElementById('h-budget-label').innerHTML=`${pay?(pay.est?'使ってOK(見込み)':'使ってOK'):'予算'} <strong>${fmt(budget)}</strong>`;
+    document.getElementById('h-budget-label').innerHTML=`${pay?(pay.est?'使ってOK(見込み)':'使ってOK'):'予算(いつもの振り分け)'} <strong>${fmt(budget)}</strong>`;
     document.getElementById('h-pct').textContent=remain<0?'予算超過！':pct+'% 使用';
   } else {
     document.getElementById('h-remain').textContent='--';

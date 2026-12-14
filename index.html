@@ -371,6 +371,18 @@ button,input,select{font-family:inherit;}
 .rec-amt.cancel{text-decoration:line-through;color:var(--t3);}
 .card-name-btn{background:none;border:none;color:var(--t1);font-size:inherit;font-weight:700;padding:0;cursor:pointer;text-align:left;}
 .card-name-btn span{font-size:11px;color:var(--t3);font-weight:500;margin-left:6px;}
+.alloc-box{margin:4px 0 12px;padding:12px 14px;border-radius:14px;background:var(--sur3);border:1px solid var(--bd);}
+.alloc-top{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;color:var(--t2);}
+.alloc-top b{font-family:var(--num);font-size:15px;color:var(--t1);}
+.alloc-bar{height:8px;border-radius:99px;background:var(--bd);overflow:hidden;margin:8px 0 6px;display:flex;}
+.alloc-bar i{display:block;height:100%;}
+.alloc-msg{font-size:12px;font-weight:700;}
+.alloc-msg.ok{color:var(--acc);} .alloc-msg.left{color:#ffc857;} .alloc-msg.over{color:var(--red);}
+.alloc-btns{display:flex;gap:8px;margin-top:10px;}
+.alloc-btns button{flex:1;height:36px;border-radius:12px;border:1px solid var(--bd2);background:transparent;color:var(--t1);font-size:12px;font-weight:700;cursor:pointer;}
+.alloc-btns button.pri{border-color:var(--acc);color:var(--acc);}
+.alloc-home{margin:-4px 16px 10px;font-size:12px;font-weight:700;text-align:center;display:none;}
+.alloc-home.on{display:block;}
 .modal-del{display:block;width:100%;margin-top:12px;height:46px;border-radius:16px;border:1px solid var(--red);background:transparent;color:var(--red);font-size:14px;font-weight:700;cursor:pointer;}
 .modal-del:active{background:rgba(255,107,129,.12);}
 
@@ -448,6 +460,7 @@ button,input,select{font-family:inherit;}
       </div>
       </div>
       <!-- カード別 -->
+      <div class="alloc-home" id="alloc-home"></div>
       <div class="cards-grid" id="cards-grid"></div>
       <!-- 最近の記録 -->
       <div class="sec">
@@ -590,6 +603,7 @@ button,input,select{font-family:inherit;}
         </div>
         <div class="set-card">
           <div class="set-head">カード・支払方法と予算</div>
+          <div class="alloc-box" id="alloc-box"></div>
           <div id="card-list"></div>
           <div class="add-row">
             <input class="add-input" id="card-new" placeholder="例：楽天カード">
@@ -954,6 +968,7 @@ function renderSettingsPage(){
   document.getElementById('wipe-month').textContent=`🗑 ${cy}年${cm+1}月の記録をぜんぶ消す`;
 }
 function renderCardList(){
+  setTimeout(()=>window.renderAlloc&&window.renderAlloc(),0);
   const el=document.getElementById('card-list');
   const budgets=settings.cardBudgets||{};
   el.innerHTML=(settings.cards||[]).map((c,i)=>`
@@ -964,10 +979,67 @@ function renderCardList(){
       </div>
       <div style="display:flex;align-items:center;gap:8px;">
         <span style="font-size:11px;color:var(--t3);">月予算</span>
-        <input type="number" class="set-input" style="width:120px;" placeholder="0" value="${budgets[c]||''}" onchange="window.saveCardBudget('${c}',this.value)" inputmode="numeric">
+        <input type="number" class="set-input" style="width:120px;" placeholder="0" value="${budgets[c]||''}" data-bud="${esc(c)}" oninput="renderAlloc()" onchange="window.saveCardBudget('${c}',this.value)" inputmode="numeric">
         <span style="font-size:11px;color:var(--t3);">円</span>
       </div>
     </div>`).join('');
+}
+// 使ってOK(振り分けのもと):今月の給料 → 給料マスタ → 設定の予算 の順
+function allocBase(){
+  const n=new Date(),y=n.getFullYear(),m=n.getMonth();
+  const p=payFor(y,m);
+  if(p)return {v:Math.max(0,okFor(p,y,m)),src:`${m+1}月の使ってOK`};
+  if(Number(settings.payTake)>0)return {v:Math.max(0,Number(settings.payTake)-(Number(settings.payHome)||0)-fixedFor(y,m)),src:'残業なしの月の使ってOK'};
+  return {v:Number(settings.totalBudget)||0,src:'予算'};
+}
+function allocMain(){const cs=allocCards();return cs.find(c=>/NL|三井住友/.test(normShop(c)))||cs[0];}
+function allocCards(){return (settings.cards||[]).filter(c=>!CASH_RE.test(c)||/現金/.test(c));}
+function allocSum(live){
+  if(live){let t=0;document.querySelectorAll('[data-bud]').forEach(i=>{t+=parseFloat(i.value)||0;});return t;}
+  return Object.values(settings.cardBudgets||{}).reduce((a,v)=>a+(Number(v)||0),0);
+}
+const ALLOC_COL=['#c8f560','#5ec8ff','#ffc857','#ff8ad1','#b18cff','#7ee0c3','#ff9f5a'];
+window.renderAlloc=function(){
+  const el=document.getElementById('alloc-box');if(!el)return;
+  const b=allocBase(),live=!!document.querySelector('[data-bud]'),sum=allocSum(live),d=b.v-sum;
+  const vals={};if(live)document.querySelectorAll('[data-bud]').forEach(i=>vals[i.dataset.bud]=parseFloat(i.value)||0);else Object.assign(vals,settings.cardBudgets||{});
+  const tot=Math.max(b.v,sum)||1;
+  const bars=Object.entries(vals).filter(([,v])=>v>0).map(([c,v],i)=>`<i style="width:${v/tot*100}%;background:${ALLOC_COL[i%ALLOC_COL.length]};" title="${esc(c)}"></i>`).join('');
+  const msg=!b.v?'<span class="alloc-msg left">使ってOKがまだ出てへん(給料マスタか予算を入れてな)</span>':d===0?'<span class="alloc-msg ok">✓ ぴったり振り分けできてる</span>':d>0?`<span class="alloc-msg left">あと ${fmt(d)} 振り分けてへん</span>`:`<span class="alloc-msg over">⚠ ${fmt(-d)} オーバーしてる</span>`;
+  el.innerHTML=`<div class="alloc-top"><span>${b.src}</span><b>${fmt(b.v)}</b></div><div class="alloc-bar">${bars}</div><div class="alloc-top"><span>振り分け合計 <b style="font-size:13px;">${fmt(sum)}</b></span>${msg}</div>
+  <div class="alloc-btns"><button class="pri" onclick="window.autoAlloc()">⚡ おまかせで振り分け</button><button onclick="window.fillAllocRest()">差額を${esc(allocMain()||'メイン')}で調整</button></div>`;
+};
+// おまかせ:NL系 55% / Amazon 25% / PayPay 10% / 現金 10%(ない分は普段使いへ)、千円単位
+window.autoAlloc=async function(){
+  const b=allocBase();if(!b.v){toast('先に給料マスタか予算を入れてな');return;}
+  const cs=allocCards();
+  const pick=re=>cs.find(c=>re.test(normShop(c)));
+  const main=pick(/NL|三井住友|SMBC/)||cs.find(c=>!/現金|AMAZON|PAYPAY|OLIVE/.test(normShop(c)))||cs[0];
+  const plan=[[pick(/AMAZON/),.25],[pick(/PAYPAY/),.10],[pick(/現金/),.10]].filter(([c])=>c&&c!==main);
+  const nb={};let used=0;
+  plan.forEach(([c,r])=>{const v=Math.floor(b.v*r/1000)*1000;nb[c]=v;used+=v;});
+  if(main)nb[main]=b.v-used;
+  const txt=Object.entries(nb).map(([c,v])=>`${c} ${fmt(v)}`).join('\n');
+  if(!confirm(`${b.src} ${fmt(b.v)} をこう振り分けるで(あとで手で直せる)\n\n${txt}`))return;
+  settings.cardBudgets=nb;
+  await setDoc(settingsDoc(),syncPayFixed(settings));renderCardList();renderAll();toast('振り分けたで ✓');
+};
+window.fillAllocRest=async function(){
+  const b=allocBase(),sum=allocSum(false),d=b.v-sum;if(!d){toast('もうぴったりやで');return;}
+  const main=allocMain();if(!main)return;
+  const nv=Math.max(0,(Number((settings.cardBudgets||{})[main])||0)+d);
+  if(!confirm(`${main} の予算を ${fmt(nv)} にして合計を合わせる?`))return;
+  settings.cardBudgets={...(settings.cardBudgets||{}),[main]:nv};
+  await setDoc(settingsDoc(),syncPayFixed(settings));renderCardList();renderAll();toast('合わせたで ✓');
+};
+function renderAllocHome(){
+  const el=document.getElementById('alloc-home');if(!el)return;
+  const n=new Date();if(cy!==n.getFullYear()||cm!==n.getMonth()){el.classList.remove('on');return;}
+  const b=allocBase(),sum=allocSum(false);
+  if(!b.v||!sum){el.classList.remove('on');return;}
+  const d=b.v-sum;
+  el.classList.toggle('on',d!==0);
+  el.innerHTML=d>0?`<span style="color:#ffc857;">カードに振り分けてない分 ${fmt(d)}(設定で振り分けてな)</span>`:`<span style="color:var(--red);">⚠ カードの予算が使ってOKより ${fmt(-d)} 多い</span>`;
 }
 window.saveCardBudget=async function(card,val){
   if(!settings.cardBudgets)settings.cardBudgets={};
@@ -1070,7 +1142,7 @@ function renderHome(){
     br.textContent=settings.totalBudget?'給料未入力:設定の予算で計算中':'';
     document.getElementById('pay-open').textContent='💴 給料を入れる';
   }
-  renderHesoBanner();
+  renderHesoBanner();renderAllocHome();
   if(budget>0||pay){
     const remain=budget-total;
     const pct=budget>0?Math.min(100,Math.round(total/budget*100)):100;

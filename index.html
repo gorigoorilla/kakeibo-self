@@ -419,6 +419,8 @@ button,input,select{font-family:inherit;}
 .flow-step.ng .flow-act{background:rgba(255,107,129,.15);color:var(--red);}
 .flow-step.ok .flow-act{color:var(--acc);}
 .flow-step.wait .flow-act{background:var(--acc);color:var(--acc-ink);}
+.pw-note{font-size:12px;line-height:1.7;color:#ffc857;background:rgba(255,200,87,.1);border:1px solid rgba(255,200,87,.4);border-radius:12px;padding:10px 12px;margin-bottom:12px;}
+.pw-note b{color:#ffe29a;}
 .modal-del{display:block;width:100%;margin-top:12px;height:46px;border-radius:16px;border:1px solid var(--red);background:transparent;color:var(--red);font-size:14px;font-weight:700;cursor:pointer;}
 .modal-del:active{background:rgba(255,107,129,.12);}
 
@@ -1607,7 +1609,7 @@ function renderPw(){
   const body=document.getElementById('pw-body'),nx=document.getElementById('pw-next'),bk=document.getElementById('pw-back');
   bk.textContent=pw.step?'戻る':'キャンセル';nx.disabled=false;nx.style.opacity='';
   if(pw.step===0){
-    body.innerHTML=`<div class="pw-h">① 手取りを入れる</div><div class="pw-sub">給与明細の「差引支給額」(残業代も込み)をそのまま入れてな</div>
+    body.innerHTML=`<div class="pw-h">① 手取りを入れる</div><div class="pw-sub">給与明細の「差引支給額」(残業代も込み)をそのまま入れてな</div>${payY===2027&&payM===0?`<div class="pw-note">⚠ 今回(12/31の給料)だけ:1/26に12月のカード代が引き落とされるから、<b>手取り − 12月のカード請求額</b> を入れてな(請求額はVpass・PayPayで見れる)。2月分からは手取りをそのまま入れればOK</div>`:''}
       <input class="modal-input modal-amt-big" type="number" id="pw-take" inputmode="numeric" value="${pw.take||''}" placeholder="0">`;
     nx.textContent='次へ';
     document.getElementById('pw-take').addEventListener('input',e=>{pw.take=parseFloat(e.target.value)||0;});

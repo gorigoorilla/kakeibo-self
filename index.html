@@ -383,6 +383,42 @@ button,input,select{font-family:inherit;}
 .alloc-btns button.pri{border-color:var(--acc);color:var(--acc);}
 .alloc-home{margin:-4px 16px 10px;font-size:12px;font-weight:700;text-align:center;display:none;}
 .alloc-home.on{display:block;}
+.pw-steps{display:flex;gap:6px;margin:0 0 16px;}
+.pw-steps div{flex:1;text-align:center;font-size:10px;color:var(--t3);font-weight:700;}
+.pw-steps div i{display:block;height:4px;border-radius:99px;background:var(--bd2);margin-bottom:5px;}
+.pw-steps div.done i{background:var(--acc);opacity:.5;}
+.pw-steps div.cur{color:var(--acc);}
+.pw-steps div.cur i{background:var(--acc);}
+.pw-h{font-size:15px;font-weight:700;margin-bottom:4px;}
+.pw-sub{font-size:12px;color:var(--t2);margin-bottom:12px;line-height:1.6;}
+.pw-list{border-radius:14px;background:var(--sur3);padding:10px 14px;margin-top:10px;font-size:13px;}
+.pw-list div{display:flex;justify-content:space-between;padding:4px 0;font-family:var(--num);color:var(--t2);}
+.pw-list div.t{border-top:1px solid var(--bd2);margin-top:6px;padding-top:8px;color:var(--t1);font-weight:700;font-size:15px;}
+.pw-alloc{display:flex;align-items:center;gap:10px;padding:6px 0;}
+.pw-alloc span{flex:1;font-size:13px;font-weight:700;}
+.pw-alloc input{width:130px;}
+.pw-left{display:flex;justify-content:space-between;align-items:baseline;padding:12px 14px;border-radius:14px;margin-top:10px;background:rgba(200,245,96,.08);border:1px solid rgba(200,245,96,.35);}
+.pw-left b{font-family:var(--num);font-size:20px;color:var(--acc);}
+.pw-left.ng{background:rgba(255,107,129,.08);border-color:rgba(255,107,129,.5);}
+.pw-left.ng b{color:var(--red);}
+.pw-mini{display:flex;gap:8px;margin-top:10px;}
+.pw-mini button{flex:1;height:34px;border-radius:10px;border:1px solid var(--bd2);background:transparent;color:var(--t1);font-size:12px;font-weight:700;cursor:pointer;}
+.flow{margin:0 16px 12px;padding:14px;border-radius:18px;background:var(--sur);border:1px solid var(--bd);}
+.flow.todo{border-color:rgba(255,107,129,.5);}
+.flow-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:13px;font-weight:700;}
+.flow-head span{font-size:11px;color:var(--t3);font-weight:500;}
+.flow-step{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--bd);cursor:pointer;}
+.flow-step:first-of-type{border-top:none;}
+.flow-no{width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;background:var(--sur3);color:var(--t2);flex-shrink:0;}
+.flow-step.ok .flow-no{background:var(--acc);color:var(--acc-ink);}
+.flow-step.ng .flow-no{background:var(--red);color:#fff;}
+.flow-txt{flex:1;min-width:0;font-size:13px;}
+.flow-txt small{display:block;font-size:11px;color:var(--t3);}
+.flow-amt{font-family:var(--num);font-size:13px;font-weight:700;white-space:nowrap;}
+.flow-act{font-size:11px;font-weight:700;padding:5px 10px;border-radius:99px;white-space:nowrap;}
+.flow-step.ng .flow-act{background:rgba(255,107,129,.15);color:var(--red);}
+.flow-step.ok .flow-act{color:var(--acc);}
+.flow-step.wait .flow-act{background:var(--acc);color:var(--acc-ink);}
 .modal-del{display:block;width:100%;margin-top:12px;height:46px;border-radius:16px;border:1px solid var(--red);background:transparent;color:var(--red);font-size:14px;font-weight:700;cursor:pointer;}
 .modal-del:active{background:rgba(255,107,129,.12);}
 
@@ -434,14 +470,10 @@ button,input,select{font-family:inherit;}
           <div class="budget-stat" id="h-budget-label">予算未設定</div>
           <div class="budget-stat" id="h-pct"></div>
         </div>
-        <div class="pay-row"><button class="pay-btn" id="pay-open">💴 給料を入れる</button><div class="pay-break" id="pay-break"></div></div>
+        <div class="pay-row" style="display:none;"><button class="pay-btn" id="pay-open">💴 給料を入れる</button><div class="pay-break" id="pay-break"></div></div>
       </div>
+      <div class="flow" id="flow-card"></div>
       <div class="todo-grid">
-      <div class="inbox-banner heso" id="heso-banner">
-        <div class="ib-ico">🐷</div>
-        <div class="ib-body"><div class="ib-title" id="heso-title"></div><div class="ib-sub" id="heso-sub">送ったらタップしてチェック</div></div>
-        <div class="ib-arrow">›</div>
-      </div>
       <!-- メール取込のお知らせ -->
       <div class="inbox-banner" id="inbox-banner">
         <div class="ib-ico">📩</div>
@@ -602,7 +634,8 @@ button,input,select{font-family:inherit;}
           <div class="set-note" style="margin-top:4px;">給料日にホームの「給料を入れる」を開くと、この金額が最初から入ってる。残業代を足して、家に入れる額が違う月はそこで直してな。積立や貯金は固定費に入れとけば自動で引かれる</div>
         </div>
         <div class="set-card">
-          <div class="set-head">カード・支払方法と予算</div>
+          <div class="set-head">カード・支払方法と いつもの振り分け</div>
+          <div class="set-note" style="margin-bottom:8px;">ここの金額が、給料日の「③ 振り分け」の初期値になるで。月ごとの金額は給料日の流れで決める</div>
           <div class="alloc-box" id="alloc-box"></div>
           <div id="card-list"></div>
           <div class="add-row">
@@ -751,20 +784,16 @@ button,input,select{font-family:inherit;}
   </div>
 </div>
 
-<!-- 給料モーダル -->
+<!-- 給料日の流れ(ウィザード) -->
 <div class="modal-bg" id="pay-modal-bg">
   <div class="modal">
     <div class="modal-handle"></div>
     <button class="modal-close" id="pay-modal-close">×</button>
-    <div class="modal-title">💴 給料を入れる</div>
+    <div class="modal-title">💴 給料日の流れ</div>
     <div class="pay-mnav"><button class="mnav" id="pay-pm">&#8249;</button><span id="pay-month"></span><button class="mnav" id="pay-nm">&#8250;</button></div>
-    <div class="set-note" style="text-align:center;margin:-6px 0 12px;">月末の給料は「翌月」の使ってOKになるで</div>
-    <div class="modal-row"><div class="modal-label">給料(残業なしの手取り)</div><input class="modal-input modal-amt-big" type="number" id="pay-take" inputmode="numeric" placeholder="0"></div>
-    <div class="modal-row"><div class="modal-label">残業代(手取りで増えた分)</div><input class="modal-input" type="number" id="pay-ot" inputmode="numeric" placeholder="0"></div>
-    <div class="modal-row"><div class="modal-label">家に入れる分</div><input class="modal-input" type="number" id="pay-home" inputmode="numeric" placeholder="0"></div>
-    <div class="modal-row"><div class="modal-label">🐷 へそくりに逃がす分(残業代から)</div><input class="modal-input" type="number" id="pay-heso" inputmode="numeric" placeholder="0"></div>
-    <div class="pay-calc" id="pay-calc"></div>
-    <div class="modal-btns"><button class="modal-btn cancel" id="pay-cancel">キャンセル</button><button class="modal-btn save" id="pay-save">保存</button></div>
+    <div class="pw-steps" id="pw-steps"></div>
+    <div id="pw-body"></div>
+    <div class="modal-btns"><button class="modal-btn cancel" id="pw-back">戻る</button><button class="modal-btn save" id="pw-next">次へ</button></div>
     <button class="modal-del" id="pay-del" style="display:none;">この月の給料を消す</button>
   </div>
 </div>
@@ -851,7 +880,12 @@ function syncPayFixed(st){
   });
   return st;
 }
-function okFor(p,y,m){return (Number(p.take)||0)-(Number(p.home)||0)-fixedOf(p,y,m)-(Number(p.heso)||0);}
+// 振り分け(alloc)がある月:使ってOK=振り分けの合計、貯蓄=自由に使える額−振り分け
+function sumObj(o){return Object.values(o||{}).reduce((a,v)=>a+(Number(v)||0),0);}
+function freeFor(p,y,m){return (Number(p.take)||0)-(Number(p.home)||0)-fixedOf(p,y,m);}
+function savingsFor(p,y,m){return p.alloc?Math.max(0,freeFor(p,y,m)-sumObj(p.alloc)):(Number(p.heso)||0);}
+function okFor(p,y,m){return p.alloc?sumObj(p.alloc):freeFor(p,y,m)-(Number(p.heso)||0);}
+function budgetsFor(y,m){const p=payFor(y,m);return p&&p.alloc?p.alloc:(settings.cardBudgets||{});}
 function todayStr(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),2000);}
 function recCol(){return collection(db,'users',uid,'records');}
@@ -987,9 +1021,7 @@ function renderCardList(){
 // 使ってOK(振り分けのもと):今月の給料 → 給料マスタ → 設定の予算 の順
 function allocBase(){
   const n=new Date(),y=n.getFullYear(),m=n.getMonth();
-  const p=payFor(y,m);
-  if(p)return {v:Math.max(0,okFor(p,y,m)),src:`${m+1}月の使ってOK`};
-  if(Number(settings.payTake)>0)return {v:Math.max(0,Number(settings.payTake)-(Number(settings.payHome)||0)-fixedFor(y,m)),src:'残業なしの月の使ってOK'};
+  if(Number(settings.payTake)>0)return {v:Math.max(0,Number(settings.payTake)-(Number(settings.payHome)||0)-fixedFor(y,m)),src:'いつもの月の自由に使える額'};
   return {v:Number(settings.totalBudget)||0,src:'予算'};
 }
 function allocMain(){const cs=allocCards();return cs.find(c=>/NL|三井住友/.test(normShop(c)))||cs[0];}
@@ -1005,7 +1037,7 @@ window.renderAlloc=function(){
   const vals={};if(live)document.querySelectorAll('[data-bud]').forEach(i=>vals[i.dataset.bud]=parseFloat(i.value)||0);else Object.assign(vals,settings.cardBudgets||{});
   const tot=Math.max(b.v,sum)||1;
   const bars=Object.entries(vals).filter(([,v])=>v>0).map(([c,v],i)=>`<i style="width:${v/tot*100}%;background:${ALLOC_COL[i%ALLOC_COL.length]};" title="${esc(c)}"></i>`).join('');
-  const msg=!b.v?'<span class="alloc-msg left">使ってOKがまだ出てへん(給料マスタか予算を入れてな)</span>':d===0?'<span class="alloc-msg ok">✓ ぴったり振り分けできてる</span>':d>0?`<span class="alloc-msg left">あと ${fmt(d)} 振り分けてへん</span>`:`<span class="alloc-msg over">⚠ ${fmt(-d)} オーバーしてる</span>`;
+  const msg=!b.v?'<span class="alloc-msg left">使ってOKがまだ出てへん(給料マスタか予算を入れてな)</span>':d===0?'<span class="alloc-msg ok">✓ 全部振り分け(貯蓄0)</span>':d>0?`<span class="alloc-msg ok">残り ${fmt(d)} は貯蓄へ</span>`:`<span class="alloc-msg over">⚠ ${fmt(-d)} オーバーしてる</span>`;
   el.innerHTML=`<div class="alloc-top"><span>${b.src}</span><b>${fmt(b.v)}</b></div><div class="alloc-bar">${bars}</div><div class="alloc-top"><span>振り分け合計 <b style="font-size:13px;">${fmt(sum)}</b></span>${msg}</div>
   <div class="alloc-btns"><button class="pri" onclick="window.autoAlloc()">⚡ おまかせで振り分け</button><button onclick="window.fillAllocRest()">差額を${esc(allocMain()||'メイン')}で調整</button></div>`;
 };
@@ -1032,7 +1064,7 @@ window.fillAllocRest=async function(){
   settings.cardBudgets={...(settings.cardBudgets||{}),[main]:nv};
   await setDoc(settingsDoc(),syncPayFixed(settings));renderCardList();renderAll();toast('合わせたで ✓');
 };
-function renderAllocHome(){
+function renderAllocHome(){return;
   const el=document.getElementById('alloc-home');if(!el)return;
   const n=new Date();if(cy!==n.getFullYear()||cm!==n.getMonth()){el.classList.remove('on');return;}
   const b=allocBase(),sum=allocSum(false);
@@ -1142,7 +1174,7 @@ function renderHome(){
     br.textContent=settings.totalBudget?'給料未入力:設定の予算で計算中':'';
     document.getElementById('pay-open').textContent='💴 給料を入れる';
   }
-  renderHesoBanner();renderAllocHome();
+  renderFlow();
   if(budget>0||pay){
     const remain=budget-total;
     const pct=budget>0?Math.min(100,Math.round(total/budget*100)):100;
@@ -1175,7 +1207,7 @@ function renderHome(){
 }
 function renderCardsGrid(){
   const grid=document.getElementById('cards-grid');
-  const budgets=settings.cardBudgets||{};
+  const budgets=budgetsFor(cy,cm);
   const spent={};
   records.forEach(r=>{if(r.card)spent[r.card]=(spent[r.card]||0)+myAmt(r);});
   const cards=settings.cards.filter(c=>budgets[c]>0);
@@ -1550,83 +1582,139 @@ document.getElementById('modal-save').addEventListener('click',async()=>{
   }catch(e){toast('更新失敗');}
 });
 
-// ── 給料 → 使ってOK / へそくり ──
-let payY=0,payM=0;
-function openPay(){
+// ── 給料日の流れ:① 手取り → ② 家に入れる分・固定費 → ③ 振り分け → ④ 残りは貯蓄 ──
+let payY=0,payM=0,pw={step:0,take:0,home:0,alloc:{}};
+const PW_STEPS=['手取り','家・固定費','振り分け','確認'];
+function openPay(y,m){
   const t=new Date();
-  // 今月を見てて20日以降なら、月末の給料=翌月分として開く(今月分を直すときは‹で戻る)
-  payY=cy;payM=cm;
-  if(cy===t.getFullYear()&&cm===t.getMonth()&&t.getDate()>=20){payM++;if(payM>11){payM=0;payY++;}}
-  fillPay();document.getElementById('pay-modal-bg').classList.add('on');
+  if(y!=null){payY=y;payM=m;}
+  else{payY=cy;payM=cm;if(cy===t.getFullYear()&&cm===t.getMonth()&&t.getDate()>=20){payM++;if(payM>11){payM=0;payY++;}}}
+  loadPw();document.getElementById('pay-modal-bg').classList.add('on');
 }
-function fillPay(){
+function loadPw(){
   const p=(settings.pay||{})[payKey(payY,payM)]||null;
+  pw={step:0,take:p?Number(p.take)||0:(Number(settings.payTake)||0),home:p?(Number(p.home)||0):(Number(settings.payHome)||0),alloc:{...((p&&p.alloc)||settings.cardBudgets||{})}};
   document.getElementById('pay-month').textContent=`${payY}年${payM+1}月に使う分`;
-  document.getElementById('pay-take').value=p?(p.base??(p.take-(Number(p.ot)||0))):(settings.payTake||'');
-  document.getElementById('pay-ot').value=p&&Number(p.ot)?p.ot:'';
-  document.getElementById('pay-home').value=p?(p.home??''):(settings.payHome||'');
-  document.getElementById('pay-heso').value=p?(p.heso||''):'';
   document.getElementById('pay-del').style.display=p?'block':'none';
-  calcPay();
+  renderPw();
 }
-function payInputs(){const base=parseFloat(document.getElementById('pay-take').value)||0,ot=parseFloat(document.getElementById('pay-ot').value)||0;return{base,ot,take:base+ot,home:parseFloat(document.getElementById('pay-home').value)||0,heso:parseFloat(document.getElementById('pay-heso').value)||0};}
-function calcPay(){
-  const v=payInputs(),fx=fixedOf((settings.pay||{})[payKey(payY,payM)],payY,payM),ok=v.take-v.home-fx-v.heso;
-  document.getElementById('pay-calc').innerHTML=`<div><span>給料</span><span>${fmt(v.base)}</span></div><div><span>+ 残業代</span><span>${fmt(v.ot)}</span></div><div style="border-top:1px dashed var(--bd2);margin-top:4px;padding-top:6px;color:var(--t1);"><span>= 手取り</span><span>${fmt(v.take)}</span></div><div><span>− 家に入れる分</span><span>${fmt(v.home)}</span></div><div><span>− 固定費(${payM+1}月分・自動)</span><span>${fmt(fx)}</span></div><div><span>− 🐷 へそくり</span><span>${fmt(v.heso)}</span></div><div class="tot"><span>使ってOK</span><b style="${ok<0?'color:var(--red);':''}">${ok<0?'-':''}${fmt(Math.abs(ok))}</b></div>`;
+function pwFixed(){return fixedOf((settings.pay||{})[payKey(payY,payM)],payY,payM);}
+function pwFixedList(){const m=payM;return (settings.fixedExp||[]).filter(f=>f.freq==='monthly'||(f.freq==='yearly'&&Number(f.month)===m+1));}
+function pwFree(){return pw.take-pw.home-pwFixed();}
+function pwLeft(){return pwFree()-sumObj(pw.alloc);}
+function renderPw(){
+  document.getElementById('pw-steps').innerHTML=PW_STEPS.map((t,i)=>`<div class="${i<pw.step?'done':i===pw.step?'cur':''}"><i></i>${i+1}. ${t}</div>`).join('');
+  const body=document.getElementById('pw-body'),nx=document.getElementById('pw-next'),bk=document.getElementById('pw-back');
+  bk.textContent=pw.step?'戻る':'キャンセル';nx.disabled=false;nx.style.opacity='';
+  if(pw.step===0){
+    body.innerHTML=`<div class="pw-h">① 手取りを入れる</div><div class="pw-sub">給与明細の「差引支給額」(残業代も込み)をそのまま入れてな</div>
+      <input class="modal-input modal-amt-big" type="number" id="pw-take" inputmode="numeric" value="${pw.take||''}" placeholder="0">`;
+    nx.textContent='次へ';
+    document.getElementById('pw-take').addEventListener('input',e=>{pw.take=parseFloat(e.target.value)||0;});
+  }else if(pw.step===1){
+    const fl=pwFixedList();
+    body.innerHTML=`<div class="pw-h">② 家に入れる分と固定費を引く</div><div class="pw-sub">固定費は設定の固定費から自動で引くで</div>
+      <div class="modal-row"><div class="modal-label">家に入れる分</div><input class="modal-input" type="number" id="pw-home" inputmode="numeric" value="${pw.home||''}" placeholder="0"></div>
+      <div class="pw-list" id="pw-l1"></div>`;
+    const draw=()=>{document.getElementById('pw-l1').innerHTML=`<div><span>手取り</span><span>${fmt(pw.take)}</span></div><div><span>− 家に入れる分</span><span>${fmt(pw.home)}</span></div>`+fl.map(f=>`<div><span>− ${esc(f.name)}</span><span>${fmt(f.amount)}</span></div>`).join('')+`<div class="t"><span>自由に使える</span><span style="${pwFree()<0?'color:var(--red)':''}">${fmt(pwFree())}</span></div>`;};
+    draw();nx.textContent='次へ';
+    document.getElementById('pw-home').addEventListener('input',e=>{pw.home=parseFloat(e.target.value)||0;draw();});
+  }else if(pw.step===2){
+    const cs=allocCards();
+    body.innerHTML=`<div class="pw-h">③ カード・現金に振り分ける</div><div class="pw-sub">自由に使える <b>${fmt(pwFree())}</b> を、どれでいくら使うか決めてな。<b>残りは全部 貯蓄へ</b> 回るで</div>
+      ${cs.map(c=>`<div class="pw-alloc"><span>💳 ${esc(c)}</span><input class="modal-input" type="number" inputmode="numeric" data-pwa="${esc(c)}" value="${pw.alloc[c]||''}" placeholder="0"></div>`).join('')}
+      <div class="pw-mini"><button type="button" id="pw-usual">いつもの振り分け</button><button type="button" id="pw-zero">全部0から</button></div>
+      <div class="pw-left" id="pw-left"></div>`;
+    const draw=()=>{const l=pwLeft(),el=document.getElementById('pw-left');el.classList.toggle('ng',l<0);el.innerHTML=l<0?`<span>⚠ 振り分けすぎ</span><b>${fmt(-l)} オーバー</b>`:`<span>🐷 残り → 貯蓄へ</span><b>${fmt(l)}</b>`;nx.disabled=l<0;nx.style.opacity=l<0?'.4':'';};
+    body.querySelectorAll('[data-pwa]').forEach(i=>i.addEventListener('input',()=>{const v=parseFloat(i.value)||0;if(v>0)pw.alloc[i.dataset.pwa]=v;else delete pw.alloc[i.dataset.pwa];draw();}));
+    document.getElementById('pw-usual').addEventListener('click',()=>{pw.alloc={...(settings.cardBudgets||{})};renderPw();});
+    document.getElementById('pw-zero').addEventListener('click',()=>{pw.alloc={};renderPw();});
+    nx.textContent='次へ';draw();
+  }else{
+    const l=pwLeft(),fl=pwFixedList();
+    body.innerHTML=`<div class="pw-h">④ これでOK?</div><div class="pw-sub">保存したら、ホームの「今月の流れ」で 家に入れる・貯蓄 の「送った」をチェックしていってな</div>
+      <div class="pw-list"><div><span>手取り</span><span>${fmt(pw.take)}</span></div><div><span>🏠 家に入れる</span><span>${fmt(pw.home)}</span></div><div><span>📌 固定費(${fl.length}件)</span><span>${fmt(pwFixed())}</span></div>`+
+      Object.entries(pw.alloc).filter(([,v])=>v>0).map(([c,v])=>`<div><span>💳 ${esc(c)}</span><span>${fmt(v)}</span></div>`).join('')+
+      `<div class="t"><span>🐷 貯蓄へ</span><span style="color:var(--acc);">${fmt(l)}</span></div></div>`;
+    nx.textContent='これで決定';
+  }
 }
-['pay-take','pay-ot','pay-home','pay-heso'].forEach(id=>document.getElementById(id).addEventListener('input',calcPay));
-document.getElementById('pay-pm').addEventListener('click',()=>{payM--;if(payM<0){payM=11;payY--;}fillPay();});
-document.getElementById('pay-nm').addEventListener('click',()=>{payM++;if(payM>11){payM=0;payY++;}fillPay();});
-document.getElementById('pay-open').addEventListener('click',openPay);
-['pay-modal-close','pay-cancel'].forEach(id=>document.getElementById(id).addEventListener('click',()=>document.getElementById('pay-modal-bg').classList.remove('on')));
-document.getElementById('pay-modal-bg').addEventListener('click',e=>{if(e.target.id==='pay-modal-bg')e.target.classList.remove('on');});
-document.getElementById('pay-save').addEventListener('click',async()=>{
-  const v=payInputs();
-  if(v.take<=0){toast('給料を入れてな');return;}
-  if(v.heso>v.ot&&v.ot>0&&!confirm('へそくりが残業代より多いけどええ?'))return;
-  if(v.take-v.home-fixedOf((settings.pay||{})[payKey(payY,payM)],payY,payM)-v.heso<0&&!confirm('使ってOKがマイナスになるけど保存する?'))return;
+document.getElementById('pw-back').addEventListener('click',()=>{if(!pw.step){document.getElementById('pay-modal-bg').classList.remove('on');return;}pw.step--;renderPw();});
+document.getElementById('pw-next').addEventListener('click',async()=>{
+  if(pw.step===0&&pw.take<=0){toast('手取りを入れてな');return;}
+  if(pw.step===1&&pwFree()<0&&!confirm('自由に使える額がマイナスやけど進む?'))return;
+  if(pw.step<3){pw.step++;renderPw();return;}
   const k=payKey(payY,payM),old=(settings.pay||{})[k]||{};
-  settings.pay={...(settings.pay||{}),[k]:{take:v.take,base:v.base,ot:v.ot,home:v.home,heso:v.heso,hesoSent:v.heso>0?(old.heso===v.heso?!!old.hesoSent:false):false,hesoSentAt:old.heso===v.heso?(old.hesoSentAt||null):null,savedAt:Date.now()}};
-  if(!settings.payHome)settings.payHome=v.home;
+  const alloc={};Object.entries(pw.alloc).forEach(([c,v])=>{if(Number(v)>0)alloc[c]=Number(v);});
+  const heso=Math.max(0,pwLeft());
+  settings.pay={...(settings.pay||{}),[k]:{take:pw.take,home:pw.home,alloc,heso,
+    hesoSent:old.heso===heso?!!old.hesoSent:false,hesoSentAt:old.heso===heso?(old.hesoSentAt||null):null,
+    homeSent:old.home===pw.home?!!old.homeSent:false,homeSentAt:old.home===pw.home?(old.homeSentAt||null):null,savedAt:Date.now()}};
   await saveSettingsToDb();
   document.getElementById('pay-modal-bg').classList.remove('on');
+  toast('決定！あとは送るだけやで');
   if(payY!==cy||payM!==cm){cy=payY;cm=payM;subscribe();}else renderAll();
 });
+document.getElementById('pay-pm').addEventListener('click',()=>{payM--;if(payM<0){payM=11;payY--;}loadPw();});
+document.getElementById('pay-nm').addEventListener('click',()=>{payM++;if(payM>11){payM=0;payY++;}loadPw();});
+document.getElementById('pay-open').addEventListener('click',()=>openPay());
+document.getElementById('pay-modal-close').addEventListener('click',()=>document.getElementById('pay-modal-bg').classList.remove('on'));
+document.getElementById('pay-modal-bg').addEventListener('click',e=>{if(e.target.id==='pay-modal-bg')e.target.classList.remove('on');});
 document.getElementById('pay-del').addEventListener('click',async()=>{
   const k=payKey(payY,payM);
   if(!confirm(`${payY}年${payM+1}月の給料を消す?(設定の予算で計算に戻る)`))return;
   const p={...(settings.pay||{})};delete p[k];settings.pay=p;
   await saveSettingsToDb();document.getElementById('pay-modal-bg').classList.remove('on');renderAll();
 });
-function hesoPending(){return Object.entries(settings.pay||{}).filter(([k,p])=>Number(p.heso)>0&&!p.hesoSent).sort(([a],[b])=>a.localeCompare(b));}
-// 固定費で「送ったチェック」をオンにしたもの:今月分(本日の月)でまだのもの
-function sendPending(){
-  const t=new Date(),y=t.getFullYear(),m=t.getMonth(),k=payKey(y,m),done=((settings.sent||{})[k])||{};
-  return (settings.fixedExp||[]).filter(f=>f.sendCheck&&(f.freq==='monthly'||(f.freq==='yearly'&&Number(f.month)===m+1))&&!done[f.name]).map(f=>({k,f}));
+// 送ってない貯蓄(全部の月)…ウィジェットとかで使う
+function hesoPending(){return Object.entries(settings.pay||{}).filter(([k,p])=>{const [y,m]=k.split('-').map(Number);return savingsFor(p,y,m-1)>0&&!p.hesoSent;}).sort(([a],[b])=>a.localeCompare(b));}
+// ── ホームの「今月の流れ」 ──
+function flowSteps(){
+  const y=cy,m=cm,k=payKey(y,m),p=payFor(y,m),done=((settings.sent||{})[k])||{};
+  const fl=(settings.fixedExp||[]).filter(f=>f.freq==='monthly'||(f.freq==='yearly'&&Number(f.month)===m+1));
+  const st=[];
+  st.push({id:'pay',t:'手取りを入れる',sub:p?'':'給料日に入れてな',amt:p?fmt(p.take):'',state:p?'ok':'wait',act:p?'直す':'入れる'});
+  if(!p)return st;
+  st.push({id:'home',t:'家に入れる',amt:fmt(p.home||0),state:p.homeSent?'ok':'ng',act:p.homeSent?'送った ✓':'送った?'});
+  const chk=fl.filter(f=>f.sendCheck),left=chk.filter(f=>!done[f.name]);
+  st.push({id:'fixed',t:'固定費',sub:chk.length?(left.length?`${left.map(f=>f.name).join('・')} を送る`:'送るものも完了'):'自動で引かれる',amt:fmt(fixedOf(p,y,m)),state:left.length?'ng':'ok',act:left.length?'送った?':'✓'});
+  st.push({id:'alloc',t:'カード・現金に振り分け',sub:p.alloc?Object.entries(p.alloc).map(([c,v])=>`${c} ${fmt(v)}`).join(' / '):'まだ',amt:p.alloc?fmt(sumObj(p.alloc)):'',state:p.alloc?'ok':'wait',act:p.alloc?'直す':'振り分ける'});
+  const sv=savingsFor(p,y,m);
+  st.push({id:'save',t:'🐷 貯蓄へ送る',sub:'振り分けた残り',amt:fmt(sv),state:sv<=0||p.hesoSent?'ok':'ng',act:sv<=0?'なし':p.hesoSent?'送った ✓':'送った?'});
+  return st;
 }
-function renderHesoBanner(){
-  const el=document.getElementById('heso-banner');if(!el)return;
-  const hs=hesoPending(),ss=sendPending();
-  el.classList.toggle('on',hs.length+ss.length>0);
-  if(!hs.length&&!ss.length)return;
-  const sum=hs.reduce((a,[,p])=>a+Number(p.heso),0)+ss.reduce((a,x)=>a+Number(x.f.amount),0);
-  const names=[...hs.map(([k])=>'へそくり'+Number(k.split('-')[1])+'月分'),...ss.map(x=>x.f.name)];
-  document.getElementById('heso-title').textContent=`${fmt(sum)} まだ送ってない！`;
-  document.getElementById('heso-sub').textContent=`${names.join('・')} ・ 送ったらタップ`;
+function renderFlow(){
+  const el=document.getElementById('flow-card');if(!el)return;
+  const st=flowSteps(),ok=st.filter(x=>x.state==='ok').length,ng=st.some(x=>x.state==='ng');
+  el.classList.toggle('todo',ng);
+  const all=st.length===5&&ok===5;
+  el.innerHTML=`<div class="flow-head">${cy}年${cm+1}月の流れ<span>${all?'ぜんぶOK 👍':`${ok}/5 完了`}</span></div>`+
+    st.map((x,i)=>`<div class="flow-step ${x.state}" data-flow="${x.id}"><div class="flow-no">${x.state==='ok'?'✓':i+1}</div><div class="flow-txt">${x.t}${x.sub?`<small>${esc(x.sub)}</small>`:''}</div><div class="flow-amt">${x.amt}</div><div class="flow-act">${x.act}</div></div>`).join('');
 }
-document.getElementById('heso-banner').addEventListener('click',async()=>{
-  const hs=hesoPending(),ss=sendPending();if(!hs.length&&!ss.length)return;
-  let changed=false;
-  for(const [k,p] of hs){
-    const [y,m]=k.split('-');
-    if(!confirm(`${y}年${Number(m)}月分のへそくり ${fmt(p.heso)}、送った?`))continue;
-    settings.pay[k]={...p,hesoSent:true,hesoSentAt:Date.now()};changed=true;
-  }
-  for(const {k,f} of ss){
-    if(!confirm(`今月の「${f.name}」${fmt(f.amount)}、送った?`))continue;
-    settings.sent={...(settings.sent||{}),[k]:{...((settings.sent||{})[k]||{}),[f.name]:Date.now()}};changed=true;
-  }
-  if(changed){await saveSettingsToDb();renderAll();}
+document.getElementById('flow-card').addEventListener('click',async e=>{
+  const s0=e.target.closest('[data-flow]');if(!s0)return;
+  const id=s0.dataset.flow,k=payKey(cy,cm),p=(settings.pay||{})[k];
+  if(id==='pay'){openPay(cy,cm);return;}
+  if(id==='alloc'){openPay(cy,cm);pw.step=2;renderPw();return;}
+  if(!p)return;
+  if(id==='home'){
+    if(!p.homeSent&&!confirm(`家に ${fmt(p.home)} 入れた?`))return;
+    if(p.homeSent&&!confirm('「まだ」に戻す?'))return;
+    settings.pay[k]={...p,homeSent:!p.homeSent,homeSentAt:p.homeSent?null:Date.now()};
+  }else if(id==='save'){
+    const sv=savingsFor(p,cy,cm);if(sv<=0)return;
+    if(!p.hesoSent&&!confirm(`貯蓄に ${fmt(sv)} 送った?`))return;
+    if(p.hesoSent&&!confirm('「まだ」に戻す?'))return;
+    settings.pay[k]={...p,heso:sv,hesoSent:!p.hesoSent,hesoSentAt:p.hesoSent?null:Date.now()};
+  }else if(id==='fixed'){
+    const done=((settings.sent||{})[k])||{};
+    const left=(settings.fixedExp||[]).filter(f=>f.sendCheck&&!done[f.name]&&(f.freq==='monthly'||(f.freq==='yearly'&&Number(f.month)===cm+1)));
+    if(!left.length){toast('固定費は自動で引かれるで');return;}
+    let ch=false;
+    for(const f of left){if(confirm(`「${f.name}」${fmt(f.amount)} 送った?`)){settings.sent={...(settings.sent||{}),[k]:{...((settings.sent||{})[k]||{}),[f.name]:Date.now()}};ch=true;}}
+    if(!ch)return;
+  }else return;
+  await saveSettingsToDb();renderAll();
 });
 
 // 返金・取消:編集画面

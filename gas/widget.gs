@@ -56,14 +56,17 @@ function widgetData() {
   const fixed = ((settings && settings.fixedExp) || []).filter(function (f) {
     return f.freq === 'monthly' || (f.freq === 'yearly' && num(f.month) === m + 1);
   }).reduce(function (a, f) { return a + num(f.amount); }, 0);
+  const allocSum = hasPay && pay.alloc ? Object.keys(pay.alloc).reduce(function (a, k) { return a + num(pay.alloc[k]); }, 0) : 0;
   const budget = hasPay
-    ? Math.max(0, num(pay.take) - num(pay.home) - fixed - num(pay.heso))
+    ? (pay.alloc ? allocSum : Math.max(0, num(pay.take) - num(pay.home) - fixed - num(pay.heso)))
     : num(settings && settings.totalBudget);
   let hesoPending = 0;
   Object.keys(payMap).forEach(function (k) {
     const p = payMap[k];
     if (p && num(p.heso) > 0 && !p.hesoSent) hesoPending += num(p.heso);
   });
+  // 家に入れる分(今月でまだのもの)
+  if (hasPay && pay.alloc && num(pay.home) > 0 && !pay.homeSent) hesoPending += num(pay.home);
   // 固定費で「送ったチェック」をオンにしたもの(今月分でまだのもの)
   const sentNow = ((settings && settings.sent) || {})[y + '-' + ('0' + (m + 1)).slice(-2)] || {};
   ((settings && settings.fixedExp) || []).forEach(function (f) {

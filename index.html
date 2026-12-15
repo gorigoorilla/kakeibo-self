@@ -1251,12 +1251,12 @@ function renderCardsGrid(){
     </div>`;
   }).join('');
 }
+function srcLabel(r){return r.isFixed?'固定費':({mail:'📩メール','card-csv':'📄CSV',paypay:'📄PayPay'})[r.source]||(r.source?'取込':'✍️手入力');}
 function recHtml(r,withDel){
   const d=new Date(r.createdAt);
   const ds=(d.getMonth()+1)+'/'+(d.getDate());
   const del=withDel?`<button class="rec-del" onclick="event.stopPropagation();window.delR('${r.id}')">×</button>`:'';
-  const src=r.isFixed?'固定費':({mail:'📩メール','card-csv':'📄CSV',paypay:'📄PayPay'})[r.source]||(r.source?'取込':'✍️手入力');
-  const metas=[ds,r.card,r.note,src].filter(Boolean);
+  const metas=[ds,r.card,r.note,srcLabel(r)].filter(Boolean);
   return `<div class="rec-wrap"><div class="rec-swipe-bg">🗑 消す</div><div class="rec" data-rid="${r.id}" onclick="window.editR('${r.id}')">
     <div class="rec-ico">${catIcon(r.cat)}</div>
     <div class="rec-body">
@@ -1514,7 +1514,7 @@ window.showCardDetail=function(card){
     const total=items.reduce((s,r)=>s+myAmt(r),0);
     document.getElementById('card-detail-list').innerHTML=
       `<div class="detail-total">${fmt(total)}</div>`+(kkSummary(items)||'')+
-      items.map(r=>{const d=new Date(r.createdAt);return `<div class="detail-item" onclick="document.getElementById('card-detail-bg').classList.remove('on');setTimeout(()=>window.editR('${r.id}'),100);" style="cursor:pointer;"><div class="detail-ico">${catIcon(r.cat)}</div><div class="detail-body"><div class="detail-cat">${r.cat}</div><div class="detail-note">${(d.getMonth()+1)+'/'+d.getDate()}${r.note?' · '+esc(r.note):''}</div>${kkBadgeTap(r)}</div><div style="text-align:right;"><div class="detail-amt">${fmt(r.amount)}</div><div style="font-size:10px;color:var(--t3);">タップで編集</div></div></div>`;}).join('');
+      items.map(r=>{const d=new Date(r.createdAt);return `<div class="detail-item" onclick="document.getElementById('card-detail-bg').classList.remove('on');setTimeout(()=>window.editR('${r.id}'),100);" style="cursor:pointer;"><div class="detail-ico">${catIcon(r.cat)}</div><div class="detail-body"><div class="detail-cat">${r.cat}</div><div class="detail-note">${(d.getMonth()+1)+'/'+d.getDate()}${r.note?' · '+esc(r.note):''} · ${srcLabel(r)}</div>${kkBadgeTap(r)}</div><div style="text-align:right;"><div class="detail-amt">${fmt(r.amount)}</div><div style="font-size:10px;color:var(--t3);">タップで編集</div></div></div>`;}).join('');
   }
   document.getElementById('card-detail-bg').classList.add('on');
 };

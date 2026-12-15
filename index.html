@@ -1255,7 +1255,8 @@ function recHtml(r,withDel){
   const d=new Date(r.createdAt);
   const ds=(d.getMonth()+1)+'/'+(d.getDate());
   const del=withDel?`<button class="rec-del" onclick="event.stopPropagation();window.delR('${r.id}')">×</button>`:'';
-  const metas=[ds,r.card,r.note].filter(Boolean);
+  const src=r.isFixed?'固定費':({mail:'📩メール','card-csv':'📄CSV',paypay:'📄PayPay'})[r.source]||(r.source?'取込':'✍️手入力');
+  const metas=[ds,r.card,r.note,src].filter(Boolean);
   return `<div class="rec-wrap"><div class="rec-swipe-bg">🗑 消す</div><div class="rec" data-rid="${r.id}" onclick="window.editR('${r.id}')">
     <div class="rec-ico">${catIcon(r.cat)}</div>
     <div class="rec-body">
